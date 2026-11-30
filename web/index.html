@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图片向量库</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#search"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>图片向量库<small>分布式数据库课程项目</small></span></a>
+      <nav aria-label="主要导航">
+        <a href="#search" data-page="search"><span aria-hidden="true" class="icon icon-search"></span>以图搜图</a>
+        <a href="#records" data-page="records"><span aria-hidden="true" class="icon icon-gallery"></span><span id="records-nav-label">图库浏览</span></a>
+        <a href="#nodes" data-page="nodes" data-admin-only hidden><span aria-hidden="true" class="icon icon-nodes"></span>节点与分片</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a class="sidebar-status" href="#nodes" data-admin-only hidden><span class="dot" id="cluster-dot"></span><span id="cluster-status" role="status">正在连接集群</span><span aria-hidden="true" class="status-arrow">›</span></a>
+        <div class="role-control"><span id="current-role">普通用户视图</span><button type="button" id="role-action" class="text-button">管理员登录</button></div>
+      </div>
+    </aside>
+    <main id="main-content" tabindex="-1">
+      <div class="main-wrap">
+        <header class="page-header">
+          <div><h1 id="page-title">以图搜图</h1><p id="page-description">上传查询图片，按相似度找到图库中的匹配记录。</p></div>
+          <div class="header-actions" data-admin-only hidden><button id="demo-button" type="button" class="button secondary">导入合成示例</button><button type="button" class="button primary" data-import><span aria-hidden="true" class="icon icon-plus"></span>导入图片</button></div>
+        </header>
+
+        <section id="page-search" class="page">
+          <section class="panel case-panel" id="photo-cases" aria-labelledby="photo-cases-title" hidden>
+            <div class="case-header">
+              <div><h2 id="photo-cases-title">实拍检索案例</h2><p class="subtle" id="photo-cases-description"></p></div>
+              <button id="photo-import" type="button" class="button secondary" data-admin-only hidden><span aria-hidden="true" class="icon icon-plus"></span>导入实拍案例</button>
+            </div>
+            <div class="case-grid" id="case-grid"></div>
+            <p class="form-status" id="photo-import-status" role="status"></p>
+            <details class="photo-credits"><summary>图片来源与许可</summary><div class="credits-grid" id="photo-credits"></div></details>
+          </section>
+          <div class="search-grid">
+            <form id="search-form" class="panel query-panel">
+              <h2>设置查询</h2>
+              <div class="query-modes" role="tablist" aria-label="查询方式">
+                <button id="image-tab" type="button" class="mode-button" data-query-mode="image" role="tab" aria-controls="image-query" aria-selected="true">以图搜图</button>
+                <button id="vector-tab" type="button" class="mode-button" data-query-mode="vector" role="tab" aria-controls="vector-query" aria-selected="false" tabindex="-1">按向量检索</button>
+              </div>
+              <div id="image-query" class="query-panel-body" data-query-panel="image" role="tabpanel" aria-labelledby="image-tab">
+                <label class="dropzone" id="query-drop">
+                  <input id="query-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择查询图片">
+                  <img id="query-preview" alt="查询图片预览" hidden>
+                  <span class="drop-content" id="drop-content"><span class="upload-icon" aria-hidden="true"><i class="icon icon-upload"></i></span><strong>点击上传或拖入图片</strong><small>JPEG、PNG、WebP · 最大 5 MiB</small></span>
+                </label>
+                <div id="query-selection" class="query-selection" hidden><span id="query-filename"></span><button type="button" class="text-button" id="clear-query">移除</button></div>
+                <div id="sample-section" hidden><p class="field-label">从图库选择查询图</p><div id="samples" class="samples"></div></div>
+              </div>
+              <div id="vector-query" class="query-panel-body vector-panel" data-query-panel="vector" role="tabpanel" aria-labelledby="vector-tab" hidden>
+                <label class="field">查询向量 <textarea id="query-vector-text" name="vector_text" rows="5" placeholder="[0.12, -0.03, …]" spellcheck="false"></textarea></label>
+                <p class="subtle" id="vector-dimension"></p>
+                <p class="subtle">可粘贴 JSON 数组，或在图片详情中选择「用此向量检索」。</p>
+              </div>
+              <div class="query-settings">
+                <div class="field-grid"><label class="field">数据集 <select name="dataset" class="dataset-select"><option value="">全部数据集</option></select></label><label class="field">类别 <input name="category" list="category-options" placeholder="全部类别" maxlength="80"></label></div>
+                <div class="field-grid model-fields"><label class="field">特征算法 <select id="search-model" name="model"></select></label><label class="field">Top-K <input name="k" type="number" min="1" max="100" value="8" required></label></div>
+              </div>
+              <button type="submit" class="button primary search-submit"><span aria-hidden="true" class="icon icon-search"></span>检索相似图片</button>
+              <p class="form-status" id="search-status" role="status"></p>
+              <div class="query-options">
+                <label class="check-field" data-admin-only hidden><input type="checkbox" name="serial" value="true"><span><strong>串行调度</strong><small>关闭时并行访问存储节点</small></span></label>
+                <details class="capture-filters" data-capture-filters><summary>高级筛选</summary></details>
+              </div>
+            </form>
+            <div class="result-column">
+              <section class="panel result-panel" aria-labelledby="result-title" tabindex="-1">
+                <div class="section-heading"><h2 id="result-title">检索结果</h2><span id="result-count" class="result-count" role="status"></span></div>
+                <div id="results" class="result-content"><div class="empty" id="search-prompt"><div class="empty-icon" aria-hidden="true"><i class="icon icon-search"></i></div><h3>选择一张图片开始检索</h3><p>可上传图片、试用实拍案例，或从图库选择一张图片。</p></div></div>
+              </section>
+              <section class="panel trace-panel" id="trace-panel" hidden>
+                <div class="section-heading"><div><h2>查询执行详情</h2><p class="subtle" id="trace-summary"></p></div><span id="trace-strategy" class="tag"></span></div>
+                <div id="trace-metrics" class="metrics"></div>
+                <div class="table-wrap" id="trace-table"></div>
+                <p class="subtle" id="trace-timing"></p>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-records" class="page" hidden>
+          <section class="panel records-panel">
+            <form id="find-form" class="find-form"><input name="id" required placeholder="输入完整图片编号" aria-label="图片编号"><button class="button secondary">按编号查询</button></form>
+            <form id="filter-form" class="filter-form">
+              <label class="field">文件名关键词 <input name="name_contains" placeholder="例如：火山" maxlength="160"></label>
+              <label class="field">数据集 <select name="dataset" class="dataset-select"><option value="">全部数据集</option></select></label>
+              <label class="field">类别 <input name="category" list="category-options" placeholder="全部类别" maxlength="80"></label>
+              <label class="field">每页记录 <select name="limit"><option>10</option><option>20</option><option>50</option></select></label>
+              <div class="filter-actions"><button type="reset" class="button secondary">清除筛选</button><button type="submit" class="button primary">应用筛选</button></div>
+              <details class="capture-filters" data-capture-filters><summary>高级筛选</summary></details>
+            </form>
+            <div class="section-heading records-heading">
+              <h2>图库记录</h2>
+              <div class="view-modes" role="group" aria-label="图库视图">
+                <button type="button" class="mode-button" data-record-view="grid" aria-pressed="true"><span aria-hidden="true" class="icon icon-nodes"></span>网格</button>
+                <button type="button" class="mode-button" data-record-view="list" aria-pressed="false"><span aria-hidden="true" class="icon icon-list"></span>列表</button>
+              </div>
+            </div>
+            <div id="records-content"></div>
+            <div class="pagination"><span id="page-info" class="subtle" role="status"></span><button id="previous-page" type="button" class="button secondary" disabled>上一页</button><button id="next-page" type="button" class="button secondary" disabled>下一页</button></div>
+          </section>
+        </section>
+
+        <section id="page-nodes" class="page" hidden>
+          <div class="node-grid" id="node-grid"></div>
+          <section class="panel route-panel"><div class="section-heading"><div><h2>分片路由表</h2><p id="route-note" class="subtle"></p></div><button id="refresh-nodes" class="button secondary">刷新状态</button></div><div id="routes" class="table-wrap"></div></section>
+          <section class="panel route-panel">
+            <h2>全局外模式</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">角色</th><th scope="col">可查看的数据</th><th scope="col">可执行的操作</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">普通用户</th><td class="catalog-wrap">原图、缩略图、数据集、分类、标签、拍摄信息、向量与相似度</td><td class="catalog-wrap">浏览和筛选图库，以图搜图，按向量检索</td></tr>
+                  <tr><th scope="row">管理员</th><td class="catalog-wrap">图库数据，以及修订历史、存储位置、数据库模式、查询轨迹与节点统计</td><td class="catalog-wrap">图库查询，导入、编辑、替换与删除图片，切换串行与并行调度</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel route-panel">
+            <h2>全局概念模式</h2>
+            <div id="global-schemas" class="table-wrap"></div>
+          </section>
+          <section class="panel route-panel">
+            <h2>分片模式</h2>
+            <div id="fragmentation-rules" class="table-wrap"></div>
+          </section>
+          <section class="panel route-panel">
+            <h2>分配模式</h2>
+            <div id="fragment-allocations" class="table-wrap"></div>
+          </section>
+          <section class="panel route-panel">
+            <h2>局部概念模式</h2>
+            <div class="field-grid schema-selectors">
+              <label class="field">存储节点 <select id="schema-node" disabled></select></label>
+              <label class="field">局部关系 <select id="schema-table" disabled></select></label>
+            </div>
+            <p id="schema-status" class="form-status" role="status"></p>
+            <div id="schema-relations" hidden>
+              <div id="schema-columns" class="table-wrap"></div>
+              <div id="schema-foreign-keys" class="table-wrap"></div>
+            </div>
+          </section>
+          <section class="panel route-panel">
+            <h2>局部内模式</h2>
+            <p id="schema-storage-note" class="subtle">选择存储节点以查看 SQLite 存储参数。</p>
+            <div id="schema-storage" hidden>
+              <div id="schema-settings" class="table-wrap"></div>
+              <div id="schema-indexes" class="table-wrap"></div>
+            </div>
+          </section>
+          <section class="panel route-panel">
+            <h2>查询统计</h2>
+            <p id="query-statistics-note" class="subtle"></p>
+            <div id="query-statistics" class="table-wrap"></div>
+          </section>
+          <section class="panel route-panel">
+            <h2>节点统计</h2>
+            <p class="subtle">负载为采样时正在执行的查询数。离线节点显示上次成功采样。</p>
+            <div id="node-statistics" class="table-wrap"></div>
+          </section>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <datalist id="category-options"></datalist>
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form id="import-form" class="dialog-body">
+      <div class="section-heading"><h2 id="import-title">导入图片</h2><button type="button" class="close" data-close aria-label="关闭">×</button></div>
+      <div class="field-grid"><label class="field">数据集 <input name="dataset" required maxlength="80" list="dataset-options" placeholder="选择或输入新名称"></label><label class="field">类别 <input name="category" required maxlength="80" placeholder="例如：花卉"></label></div>
+      <datalist id="dataset-options"></datalist>
+      <label class="field">批量标签 <input name="tags" maxlength="1024" placeholder="例如：外拍，风景（可留空）"></label>
+      <label class="field" id="partition-field">新数据集的分片数 <select name="partitions"><option value="1">1 个节点</option><option value="2">2 个节点</option><option value="3">3 个节点</option></select><small class="subtle">同一数据集后续导入会沿用已有的分片配置。</small></label>
+      <label class="field">图片文件 <input name="files" type="file" accept="image/jpeg,image/png,image/webp" multiple required><small class="subtle">可多选。同批使用上述数据集和类别，拍摄信息按每张图片的 EXIF 分别提取。</small></label>
+      <progress id="import-progress" class="import-progress" aria-label="导入进度" hidden></progress>
+      <div id="import-report" class="form-status" role="status"></div>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close>关闭</button><button class="button primary" type="submit">开始导入</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="record-dialog" aria-label="图片详情"><div id="record-detail" class="dialog-body"></div></dialog>
+  <dialog id="login-dialog" aria-labelledby="login-title">
+    <form id="login-form" class="dialog-body">
+      <div class="section-heading"><h2 id="login-title">管理员登录</h2><button type="button" class="close" data-close aria-label="关闭">×</button></div>
+      <p class="subtle">默认密码显示在集群启动窗口。</p>
+      <label class="field">管理员密码 <input type="password" name="password" required autocomplete="current-password" autofocus></label>
+      <p id="login-status" class="form-status" role="status"></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close>取消</button><button type="submit" class="button primary">进入管理员视图</button></div>
+    </form>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Install in the database-hw Conda environment. CPU wheels for Windows and Linux.
+--index-url https://download.pytorch.org/whl/cpu
+torch==2.10.0
+torchvision==0.25.0

@@ -1,0 +1,845 @@
+{
+  "dataset": "实拍案例",
+  "categories": [
+    {
+      "category": "花卉",
+      "query": {
+        "filename": "flowers-query.jpg",
+        "name": "盛开的向日葵",
+        "title": "File:Sonnenblume Helianthus 1.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File:Sonnenblume_Helianthus_1.JPG",
+        "author": "böhringer friedrich",
+        "license": "CC BY-SA 2.5",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.5"
+      },
+      "references": [
+        {
+          "filename": "flowers-01.jpg",
+          "name": "向日葵花盘特写",
+          "title": "File:Sunflower head 2026 G1.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Sunflower_head_2026_G1.jpg",
+          "author": "George Chernilevsky",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0"
+        },
+        {
+          "filename": "flowers-02.jpg",
+          "name": "向日葵与蜜蜂",
+          "title": "File:Sunflower and a bee.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Sunflower_and_a_bee.jpg",
+          "author": "Tomascastelazo",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "flowers-03.jpg",
+          "name": "林中的向日葵",
+          "title": "File:Sunflower (Helianthus annuus) D35 5966 01.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Sunflower_(Helianthus_annuus)_D35_5966_01.jpg",
+          "author": "Adarsh Patel",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "flowers-04.jpg",
+          "name": "田野里的向日葵",
+          "title": "File:Helianthus annuus 9987.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Helianthus_annuus_9987.jpg",
+          "author": "Vengolis",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "flowers-05.jpg",
+          "name": "向日葵和绿叶",
+          "title": "File:Sunflower close-up15.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Sunflower_close-up15.jpg",
+          "author": "Alan Levine",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "flowers-06.jpg",
+          "name": "逆光中的向日葵",
+          "title": "File:Sunflower close up shot.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Sunflower_close_up_shot.jpg",
+          "author": "Aerous",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "flowers-07.jpg",
+          "name": "成簇的向日葵",
+          "title": "File:Close-up photographs of sunflowers in Bulacan 07.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Close-up_photographs_of_sunflowers_in_Bulacan_07.jpg",
+          "author": "LubGua987",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "flowers-08.jpg",
+          "name": "花瓣舒展的向日葵",
+          "title": "File:Close-up photographs of sunflowers in Bulacan 01.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Close-up_photographs_of_sunflowers_in_Bulacan_01.jpg",
+          "author": "LubGua987",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "flowers-09.jpg",
+          "name": "粉色郁金香特写",
+          "title": "File:Peach Blossom, Tulpa, foto1.JPG",
+          "source": "https://commons.wikimedia.org/wiki/File:Peach_Blossom,_Tulpa,_foto1.JPG",
+          "author": "Alf van Beem",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "flowers-10.jpg",
+          "name": "盛放的粉色郁金香花丛",
+          "title": "File:Peach Blossom, Tulpa, foto3.JPG",
+          "source": "https://commons.wikimedia.org/wiki/File:Peach_Blossom,_Tulpa,_foto3.JPG",
+          "author": "Alf van Beem",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "flowers-11.jpg",
+          "name": "多色郁金香花田",
+          "title": "File:Wooden Shoe Tulip Farm - DPLA - 379fc9a9b173691f43a25dd4e470f9ed.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Wooden_Shoe_Tulip_Farm_-_DPLA_-_379fc9a9b173691f43a25dd4e470f9ed.jpg",
+          "author": "Gary Halvorson, Oregon State Archives",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0"
+        },
+        {
+          "filename": "flowers-12.jpg",
+          "name": "树旁的郁金香花田",
+          "title": "File:Wooden Shoe Tulip Farm - DPLA - 7821f9155cbbe2e12a56d42024aaaf2e.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Wooden_Shoe_Tulip_Farm_-_DPLA_-_7821f9155cbbe2e12a56d42024aaaf2e.jpg",
+          "author": "Gary Halvorson, Oregon State Archives",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0"
+        },
+        {
+          "filename": "flowers-13.jpg",
+          "name": "沾着雨水的洋甘菊",
+          "title": "File:A wet Chamomile flower - Flickr - conall...jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:A_wet_Chamomile_flower_-_Flickr_-_conall...jpg",
+          "author": "Conall from Downpatrick, Northern Ireland",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0"
+        },
+        {
+          "filename": "flowers-14.jpg",
+          "name": "草地上的牛眼菊",
+          "title": "File:Leucanthemum Vulgare (219513879).jpeg",
+          "source": "https://commons.wikimedia.org/wiki/File:Leucanthemum_Vulgare_(219513879).jpeg",
+          "author": "Elena Andreeva",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        }
+      ]
+    },
+    {
+      "category": "海岸",
+      "query": {
+        "filename": "coast-query.jpg",
+        "name": "斜倚海滩的棕榈树",
+        "title": "File:Malapascua (island), Reclining tropical palm trees, Philippines.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Malapascua_(island),_Reclining_tropical_palm_trees,_Philippines.jpg",
+        "author": "Vyacheslav Argenberg",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "references": [
+        {
+          "filename": "coast-01.jpg",
+          "name": "马拉帕斯卡沙滩",
+          "title": "File:Malapascua (island), Palm trees on the sandy beach, Philippines.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Malapascua_(island),_Palm_trees_on_the_sandy_beach,_Philippines.jpg",
+          "author": "Vyacheslav Argenberg",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0"
+        },
+        {
+          "filename": "coast-02.jpg",
+          "name": "海边步道与小船",
+          "title": "File:DFC 1285 Palm-lined promenade and sandy beach with boats on the blue sea beyond viewed from across a quiet coastal road.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:DFC_1285_Palm-lined_promenade_and_sandy_beach_with_boats_on_the_blue_sea_beyond_viewed_from_across_a_quiet_coastal_road.jpg",
+          "author": "PattayaPatrol",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "coast-03.jpg",
+          "name": "邦蒂海滩",
+          "title": "File:Malapascua (island), Bounty Beach, Philippines.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Malapascua_(island),_Bounty_Beach,_Philippines.jpg",
+          "author": "Vyacheslav Argenberg",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0"
+        },
+        {
+          "filename": "coast-04.jpg",
+          "name": "黄昏时分的海滩",
+          "title": "File:DSC 8627 Golden hour on a tranquil beach - palm silhouettes gentle waves and the sun sinking behind distant hills.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:DSC_8627_Golden_hour_on_a_tranquil_beach_-_palm_silhouettes_gentle_waves_and_the_sun_sinking_behind_distant_hills.jpg",
+          "author": "PattayaPatrol",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "coast-05.jpg",
+          "name": "热带海岸的金色沙滩",
+          "title": "File:DFC 0115 A peaceful tropical beach with golden sand swaying palm trees and calm turquoise waters under a blue sky mountains rising in the distance.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:DFC_0115_A_peaceful_tropical_beach_with_golden_sand_swaying_palm_trees_and_calm_turquoise_waters_under_a_blue_sky_mountains_rising_in_the_distance.jpg",
+          "author": "PattayaPatrol",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "coast-06.jpg",
+          "name": "罗勇海滩的清晨",
+          "title": "File:DZ6 3532 Quiet morning on the shores of Klaeng Kachet Rayong - turquoise waters soft sand and a stretch of peaceful coastline beneath a clear blue sky.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:DZ6_3532_Quiet_morning_on_the_shores_of_Klaeng_Kachet_Rayong_-_turquoise_waters_soft_sand_and_a_stretch_of_peaceful_coastline_beneath_a_clear_blue_sky.jpg",
+          "author": "PattayaPatrol",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "coast-07.jpg",
+          "name": "棕榈树下的罗勇海岸",
+          "title": "File:DZ6 3527 Quiet morning stroll along the palm-fringed shore at Klaeng Kachet Rayong Province Thailand.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:DZ6_3527_Quiet_morning_stroll_along_the_palm-fringed_shore_at_Klaeng_Kachet_Rayong_Province_Thailand.jpg",
+          "author": "PattayaPatrol",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "coast-08.jpg",
+          "name": "法国南部的海滩日落",
+          "title": "File:Sunset on the Aresquiers beach.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Sunset_on_the_Aresquiers_beach.jpg",
+          "author": "Christian Ferrer",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0"
+        },
+        {
+          "filename": "coast-09.jpg",
+          "name": "拉迪格岛的海岸岩石",
+          "title": "File:198 Granite rock in La Digue Island at sunset Photo by Giles Laurent.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:198_Granite_rock_in_La_Digue_Island_at_sunset_Photo_by_Giles_Laurent.jpg",
+          "author": "Giles Laurent",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "coast-10.jpg",
+          "name": "温哥华岛的悬崖与沙滩",
+          "title": "File:Mystic Beach, Vancouver Island, Canada 10.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Mystic_Beach,_Vancouver_Island,_Canada_10.jpg",
+          "author": "Michal Klajban",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "coast-11.jpg",
+          "name": "埃及北岸的日落",
+          "title": "File:Sunset at north coast of egypt.JPG",
+          "source": "https://commons.wikimedia.org/wiki/File:Sunset_at_north_coast_of_egypt.JPG",
+          "author": "Ahmed Photographer",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "coast-12.jpg",
+          "name": "普斯特科沃海滩的晚霞",
+          "title": "File:Plaza Pustkowo 1.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Plaza_Pustkowo_1.jpg",
+          "author": "Jar.ciurus",
+          "license": "CC BY 3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0"
+        },
+        {
+          "filename": "coast-13.jpg",
+          "name": "挪威峡湾的礁石",
+          "title": "File:MOUTMARKA Færder nasjonalpark Tønsbergfjorden 2023-10-11 (Tjøme Oslofjorden Norway) Svaberg Fjære Hav Vind Bølger Sjøsprøyt Mot sør Kveldssol Skåetangen Oskjær (Rocky coastline Archipelago Wind Waves Turbulent Sea spray spla.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:MOUTMARKA_F%C3%A6rder_nasjonalpark_T%C3%B8nsbergfjorden_2023-10-11_(Tj%C3%B8me_Oslofjorden_Norway)_Svaberg_Fj%C3%A6re_Hav_Vind_B%C3%B8lger_Sj%C3%B8spr%C3%B8yt_Mot_s%C3%B8r_Kveldssol_Sk%C3%A5etangen_Oskj%C3%A6r_(Rocky_coastline_Archipelago_Wind_Waves_Turbulent_Sea_spray_spla.jpg",
+          "author": "Wolfmann",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "coast-14.jpg",
+          "name": "拍打挪威岩岸的海浪",
+          "title": "File:MOUTMARKA Færder nasjonalpark Tønsbergfjorden 2023-10-11 (Tjøme Oslofjorden Norway) Svaberg Strand Fjære Hav Vind Bølger Mot Sjøsprøyt vest Kveldssol (Rocky coastline Archipelago Low sun Wind Waves Sea spray) IMG 3044.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:MOUTMARKA_F%C3%A6rder_nasjonalpark_T%C3%B8nsbergfjorden_2023-10-11_(Tj%C3%B8me_Oslofjorden_Norway)_Svaberg_Strand_Fj%C3%A6re_Hav_Vind_B%C3%B8lger_Mot_Sj%C3%B8spr%C3%B8yt_vest_Kveldssol_(Rocky_coastline_Archipelago_Low_sun_Wind_Waves_Sea_spray)_IMG_3044.jpg",
+          "author": "Wolfmann",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        }
+      ]
+    },
+    {
+      "category": "城市",
+      "query": {
+        "filename": "city-query.jpg",
+        "name": "曼哈顿天际线",
+        "title": "File:Manhattan skyline from Upper New York Bay, 20231001 1042 0894.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Manhattan_skyline_from_Upper_New_York_Bay,_20231001_1042_0894.jpg",
+        "author": "Jakub Hałun",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "references": [
+        {
+          "filename": "city-01.jpg",
+          "name": "从海上望向泽西市",
+          "title": "File:Liberty Island and Downtown Jersey City, 20231001 1038 0866.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Liberty_Island_and_Downtown_Jersey_City,_20231001_1038_0866.jpg",
+          "author": "Jakub Hałun",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "city-02.jpg",
+          "name": "泗水市中心",
+          "title": "File:Downtown of Central Surabaya.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Downtown_of_Central_Surabaya.jpg",
+          "author": "consigliere ivan",
+          "license": "CC BY 2.0",
+          "license_url": "https://creativecommons.org/licenses/by/2.0"
+        },
+        {
+          "filename": "city-03.jpg",
+          "name": "旧金山天际线",
+          "title": "File:San Francisco city skyline.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:San_Francisco_city_skyline.jpg",
+          "author": "Lisafern",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "city-04.jpg",
+          "name": "休斯敦市中心",
+          "title": "File:Downtown Houston skyline.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Downtown_Houston_skyline.jpg",
+          "author": "Jerry Steinfield",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "city-05.jpg",
+          "name": "西雅图天际线",
+          "title": "File:Seattle (WA, USA), Skyline -- 2022 -- 1803.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Seattle_(WA,_USA),_Skyline_--_2022_--_1803.jpg",
+          "author": "Dietmar Rabich",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "city-06.jpg",
+          "name": "东河岸边的曼哈顿公寓",
+          "title": "File:Apartment buildings on the bank of East River, Manhattan, New York City, 20231001 1104 1010.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Apartment_buildings_on_the_bank_of_East_River,_Manhattan,_New_York_City,_20231001_1104_1010.jpg",
+          "author": "Jakub Hałun",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0"
+        },
+        {
+          "filename": "city-07.jpg",
+          "name": "驶过市区港湾的快艇",
+          "title": "File:DFC 1617 Speedboats glide across calm harbor waters with a city skyline and waterfront bridge in the background.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:DFC_1617_Speedboats_glide_across_calm_harbor_waters_with_a_city_skyline_and_waterfront_bridge_in_the_background.jpg",
+          "author": "PattayaPatrol",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "city-08.jpg",
+          "name": "芝加哥滨水天际线",
+          "title": "File:Chicago skyline (215488049).jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Chicago_skyline_(215488049).jpg",
+          "author": "Christian Stankevitz",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "city-09.jpg",
+          "name": "黄昏中的新加坡",
+          "title": "File:1 singapore city skyline dusk panorama 2011.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:1_singapore_city_skyline_dusk_panorama_2011.jpg",
+          "author": "chenisyuan",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "city-10.jpg",
+          "name": "贝尔维尤夜景",
+          "title": "File:Bellevue City at Night.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Bellevue_City_at_Night.jpg",
+          "author": "Zanzan13531",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "city-11.jpg",
+          "name": "高雄市中心晚霞",
+          "title": "File:Sunset over the city centre of Kaohsiung, Taiwan.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Sunset_over_the_city_centre_of_Kaohsiung,_Taiwan.jpg",
+          "author": "Heeheemalu",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "city-12.jpg",
+          "name": "纽约炮台公园附近楼群",
+          "title": "File:Battery Park Society (165322573).jpeg",
+          "source": "https://commons.wikimedia.org/wiki/File:Battery_Park_Society_(165322573).jpeg",
+          "author": "Erik Koblence",
+          "license": "CC BY 3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0"
+        },
+        {
+          "filename": "city-13.jpg",
+          "name": "纽约第五大道路口",
+          "title": "File:Fifth Avenue crossing in front of the New York Public Library, New York City, October 2025.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Fifth_Avenue_crossing_in_front_of_the_New_York_Public_Library,_New_York_City,_October_2025.jpg",
+          "author": "NevinThompson",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "city-14.jpg",
+          "name": "杜马盖地的商业街",
+          "title": "File:Quiet Commercial Street in Dumaguete.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Quiet_Commercial_Street_in_Dumaguete.jpg",
+          "author": "QueenCityCebu",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        }
+      ]
+    },
+    {
+      "category": "动物",
+      "query": {
+        "filename": "animals-query.jpg",
+        "name": "孟加拉猫幼崽",
+        "title": "File:BEN Bengalian kitten (4492540155).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:BEN_Bengalian_kitten_(4492540155).jpg",
+        "author": "Nickolas Titkov from Moscow, Russian Federation",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0"
+      },
+      "references": [
+        {
+          "filename": "animals-01.jpg",
+          "name": "灰褐色虎斑猫",
+          "title": "File:Cat November 2010-1a.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Cat_November_2010-1a.jpg",
+          "author": "Alvesgaspar",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+        },
+        {
+          "filename": "animals-02.jpg",
+          "name": "雪地里的虎斑猫",
+          "title": "File:Felis catus-cat on snow.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Felis_catus-cat_on_snow.jpg",
+          "author": "Von.grzanka",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+        },
+        {
+          "filename": "animals-03.jpg",
+          "name": "庭院里的虎斑猫",
+          "title": "File:Cat in Efremov, Russia1.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Cat_in_Efremov,_Russia1.jpg",
+          "author": "Юрий Д.К.",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0"
+        },
+        {
+          "filename": "animals-04.jpg",
+          "name": "稻草上的橘猫",
+          "title": "File:Felis silvestris catus lying on rice straw.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_lying_on_rice_straw.jpg",
+          "author": "Basile Morin",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "animals-05.jpg",
+          "name": "公园里的两只虎斑猫",
+          "title": "File:Tabby cats of Ōizumi Ryokuchi Park, January 2019 - 8816.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Tabby_cats_of_%C5%8Cizumi_Ryokuchi_Park,_January_2019_-_8816.jpg",
+          "author": "Laitche",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "animals-06.jpg",
+          "name": "休息中的老猫",
+          "title": "File:Tired 20-year-old cat.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Tired_20-year-old_cat.jpg",
+          "author": "Dimitri “Diti” Torterat",
+          "license": "CC BY 2.0 fr",
+          "license_url": "https://creativecommons.org/licenses/by/2.0/fr/deed.en"
+        },
+        {
+          "filename": "animals-07.jpg",
+          "name": "异色瞳白猫",
+          "title": "File:June odd-eyed-cat cropped.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:June_odd-eyed-cat_cropped.jpg",
+          "author": "Keith Kissel",
+          "license": "CC BY 2.0",
+          "license_url": "https://creativecommons.org/licenses/by/2.0"
+        },
+        {
+          "filename": "animals-08.jpg",
+          "name": "六周大的小猫",
+          "title": "File:Six weeks old cat (aka).jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Six_weeks_old_cat_(aka).jpg",
+          "author": "André Karwath aka Aka",
+          "license": "CC BY-SA 2.5",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.5"
+        },
+        {
+          "filename": "animals-09.jpg",
+          "name": "斯芬克斯猫幼崽",
+          "title": "File:Cat Sphynx. Kittens. img 11.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Cat_Sphynx._Kittens._img_11.jpg",
+          "author": "Dmitry Makeev",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "animals-10.jpg",
+          "name": "西伯利亚哈士奇",
+          "title": "File:Husky L.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Husky_L.jpg",
+          "author": "xJaM (talk · contribs)",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        {
+          "filename": "animals-11.jpg",
+          "name": "拉布拉多犬",
+          "title": "File:Labrador on Quantock (2175262184).jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Labrador_on_Quantock_(2175262184).jpg",
+          "author": "IDS.photos from Tiverton, UK",
+          "license": "CC BY-SA 2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0"
+        },
+        {
+          "filename": "animals-12.jpg",
+          "name": "彭布罗克柯基犬",
+          "title": "File:Welsh Pembroke Corgi.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Welsh_Pembroke_Corgi.jpg",
+          "author": "Dog breed facts",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "animals-13.jpg",
+          "name": "树枝上的小熊猫",
+          "title": "File:Red Panda (24986761703).jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Red_Panda_(24986761703).jpg",
+          "author": "Mathias Appel",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "animals-14.jpg",
+          "name": "雪地上的赤狐",
+          "title": "File:Portrait of a red fox in Rautas fjällurskog (4×3).jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Portrait_of_a_red_fox_in_Rautas_fj%C3%A4llurskog_(4%C3%973).jpg",
+          "author": "ClaudiaTen",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        }
+      ]
+    },
+    {
+      "category": "美食",
+      "query": {
+        "filename": "food-query.jpg",
+        "name": "草莓奶油蛋糕切片",
+        "title": "File:Shortcake slice.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Shortcake_slice.jpg",
+        "author": "Shisma",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "references": [
+        {
+          "filename": "food-01.jpg",
+          "name": "盘中的草莓奶油蛋糕",
+          "title": "File:Strawberry cream cake - Rawlab 2025-08-31.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Strawberry_cream_cake_-_Rawlab_2025-08-31.jpg",
+          "author": "Andy Li",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "food-02.jpg",
+          "name": "草莓夹心蛋糕",
+          "title": "File:Strawberry cake - Flickr - Kanko.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Strawberry_cake_-_Flickr_-_Kanko.jpg",
+          "author": "Kanko* from Nagasaki, Japan",
+          "license": "CC BY 2.0",
+          "license_url": "https://creativecommons.org/licenses/by/2.0"
+        },
+        {
+          "filename": "food-03.jpg",
+          "name": "德式草莓蛋糕",
+          "title": "File:German Strawberry Cake.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:German_Strawberry_Cake.jpg",
+          "author": "Like_the_Grand_Canyon from Bochum, Germany",
+          "license": "CC BY 2.0",
+          "license_url": "https://creativecommons.org/licenses/by/2.0"
+        },
+        {
+          "filename": "food-04.jpg",
+          "name": "草莓千层蛋糕切片",
+          "title": "File:Laika strawberry cake (cropped).jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Laika_strawberry_cake_(cropped).jpg",
+          "author": "Laika ac from USA",
+          "license": "CC BY-SA 2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0"
+        },
+        {
+          "filename": "food-05.jpg",
+          "name": "草莓巧克力蛋糕",
+          "title": "File:Vegan chocolate cake with sliced strawberries.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Vegan_chocolate_cake_with_sliced_strawberries.jpg",
+          "author": "ConsciousBurning",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "food-06.jpg",
+          "name": "草莓覆盆子蛋糕",
+          "title": "File:Strawberry+raspberry cake - T @ The Dials 2026-04-24.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Strawberry%2Braspberry_cake_-_T_@_The_Dials_2026-04-24.jpg",
+          "author": "Andy Li",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "food-07.jpg",
+          "name": "鲜草莓蛋糕卷",
+          "title": "File:Fresh strawberry roll cake - Ikigai Coffee 2024-03-31.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Fresh_strawberry_roll_cake_-_Ikigai_Coffee_2024-03-31.jpg",
+          "author": "Andy Li",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "food-08.jpg",
+          "name": "寿司拼盘",
+          "title": "File:Sushi platter.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Sushi_platter.jpg",
+          "author": "chidorian from Japan",
+          "license": "CC BY-SA 2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0"
+        },
+        {
+          "filename": "food-09.jpg",
+          "name": "黑森林蛋糕",
+          "title": "File:Black Forest gateau.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Black_Forest_gateau.jpg",
+          "author": "Mikelo",
+          "license": "CC BY-SA 2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0"
+        },
+        {
+          "filename": "food-10.jpg",
+          "name": "莓果烤芝士蛋糕",
+          "title": "File:Baked cheesecake with raspberries and blueberries.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Baked_cheesecake_with_raspberries_and_blueberries.jpg",
+          "author": "zingyyellow",
+          "license": "CC BY 2.0",
+          "license_url": "https://creativecommons.org/licenses/by/2.0"
+        },
+        {
+          "filename": "food-11.jpg",
+          "name": "提拉米苏切块",
+          "title": "File:Tiramisu - Raffaele Diomede.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Tiramisu_-_Raffaele_Diomede.jpg",
+          "author": "Raffaele Diomede from Pordenone, ITALIA",
+          "license": "CC BY 2.0",
+          "license_url": "https://creativecommons.org/licenses/by/2.0"
+        },
+        {
+          "filename": "food-12.jpg",
+          "name": "红丝绒蛋糕",
+          "title": "File:Red Velvet Cake Waldorf Astoria.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Red_Velvet_Cake_Waldorf_Astoria.jpg",
+          "author": "Hennem08",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+        },
+        {
+          "filename": "food-13.jpg",
+          "name": "切片披萨",
+          "title": "File:Pizza-3007395.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Pizza-3007395.jpg",
+          "author": "igorovsyannykov",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "food-14.jpg",
+          "name": "蜂蜜核桃松饼",
+          "title": "File:Foodiesfeed.com pouring-honey-on-pancakes-with-walnuts.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Foodiesfeed.com_pouring-honey-on-pancakes-with-walnuts.jpg",
+          "author": "Mae Mu",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        }
+      ]
+    },
+    {
+      "category": "山景",
+      "query": {
+        "filename": "mountains-query.jpg",
+        "name": "马特洪峰",
+        "title": "File:Matterhorn from Domhütte - 2.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Matterhorn_from_Domh%C3%BCtte_-_2.jpg",
+        "author": "Photo: chil, on Camptocamp.org\nDerivative work:Zacharie Grossen",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+      },
+      "references": [
+        {
+          "filename": "mountains-01.jpg",
+          "name": "从高乔山眺望珠穆朗玛峰",
+          "title": "File:Mt. Everest from Gokyo Ri November 5, 2012.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Mt._Everest_from_Gokyo_Ri_November_5,_2012.jpg",
+          "author": "Rdevany",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+        },
+        {
+          "filename": "mountains-02.jpg",
+          "name": "大格洛克纳山",
+          "title": "File:Großglockner from behind the glass panorama tower.JPG",
+          "source": "https://commons.wikimedia.org/wiki/File:Gro%C3%9Fglockner_from_behind_the_glass_panorama_tower.JPG",
+          "author": "Michieliosios",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+        },
+        {
+          "filename": "mountains-03.jpg",
+          "name": "雷尼尔山",
+          "title": "File:Rainier20200906.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Rainier20200906.jpg",
+          "author": "Caleb Riston",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        },
+        {
+          "filename": "mountains-04.jpg",
+          "name": "勃朗峰山群",
+          "title": "File:Mont Blanc Aiguille.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Mont_Blanc_Aiguille.jpg",
+          "author": "Hseugut",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "mountains-05.jpg",
+          "name": "布洛阿特峰远景",
+          "title": "File:7 15 BroadPeak.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:7_15_BroadPeak.jpg",
+          "author": "Kogo",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        {
+          "filename": "mountains-06.jpg",
+          "name": "空中俯瞰沙斯塔山",
+          "title": "File:MtShasta aerial.JPG",
+          "source": "https://commons.wikimedia.org/wiki/File:MtShasta_aerial.JPG",
+          "author": "Ewen Denney (talk · contribs)",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        {
+          "filename": "mountains-07.jpg",
+          "name": "科托帕希火山",
+          "title": "File:Cotopaxi volcano 2008-06-27T1322.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Cotopaxi_volcano_2008-06-27T1322.jpg",
+          "author": "Gerard Prins",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+        },
+        {
+          "filename": "mountains-08.jpg",
+          "name": "干城章嘉峰和冰川",
+          "title": "File:Kangchenjunga PangPema.JPG",
+          "source": "https://commons.wikimedia.org/wiki/File:Kangchenjunga_PangPema.JPG",
+          "author": "Tomabarker",
+          "license": "CC BY 3.0",
+          "license_url": "https://creativecommons.org/licenses/by/3.0"
+        },
+        {
+          "filename": "mountains-09.jpg",
+          "name": "空中眺望道拉吉里峰",
+          "title": "File:Dhaulagiri - view from aircraft.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Dhaulagiri_-_view_from_aircraft.jpg",
+          "author": "Sergey Ashmarin",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+        },
+        {
+          "filename": "mountains-10.jpg",
+          "name": "乔戈里峰近景",
+          "title": "File:Chogori.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Chogori.jpg",
+          "author": "Zacharie Grossen",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "mountains-11.jpg",
+          "name": "仙女草甸与南迦帕尔巴特峰",
+          "title": "File:Fairy Meadows and the view of Nanga Parbat.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Fairy_Meadows_and_the_view_of_Nanga_Parbat.jpg",
+          "author": "Imrankhakwani",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "mountains-12.jpg",
+          "name": "安纳普尔纳峰南壁",
+          "title": "File:South Face of Annapurna I (Main).jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:South_Face_of_Annapurna_I_(Main).jpg",
+          "author": "PrajwalMohan",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        },
+        {
+          "filename": "mountains-13.jpg",
+          "name": "尼泊尔阿玛达布拉姆峰",
+          "title": "File:Himalayas, Ama Dablam, Nepal.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Himalayas,_Ama_Dablam,_Nepal.jpg",
+          "author": "Vyacheslav Argenberg",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0"
+        },
+        {
+          "filename": "mountains-14.jpg",
+          "name": "特里利厄姆湖畔的胡德山",
+          "title": "File:Oregon Mount Hood from Trillium Lake 2024.jpg",
+          "source": "https://commons.wikimedia.org/wiki/File:Oregon_Mount_Hood_from_Trillium_Lake_2024.jpg",
+          "author": "Kevin Crosby",
+          "license": "CC BY-SA 2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0"
+        }
+      ]
+    }
+  ]
+}

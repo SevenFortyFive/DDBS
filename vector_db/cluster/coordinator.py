@@ -1,0 +1,272 @@
+"""Coordinator operations: validate requests, route writes, merge query results.
+
+The coordinator owns no image data. It extracts features, asks
+:class:`~vector_db.cluster.catalog.Catalog` which storage node and shard should hold a
+record, forwards the write, and fans queries out to the nodes selected by the
+catalog. Search results from all targeted nodes are merged here by the single
+ranking rule in :mod:`vector_db.ranking`.
+"""
+
+from datetime import UTC, datetime
+from time import perf_counter, time
+from uuid import UUID, uuid4
+
+from ..errors import Problem
+from ..images.capture import validate_capture
+from ..images.demo import DATASETS, dataset_files, example_info, photo_files, photo_manifest, record_key
+from ..images.features import (
+    CLASSIC_DIMENSIONS, DIMENSION, IMAGE_LIMIT, MODEL, MODEL_DIMENSIONS, RESNET_MODEL, decode_base64, describe,
+    normalize, resolve_model,
+)
+from ..ranking import ranking_key
+from .validation import IMAGE_ID, filters_of, filename, integer, label, prepare_image, revision, tag_list
+
+
+def now() -> str:
+    """Return the timestamp stored on every record mutation."""
+    return datetime.now(UTC).isoformat(timespec='seconds')
+
+
+class Coordinator:
+    """Prepare image operations, resolve shard placement, and combine query results."""
+
+    def __init__(self, catalog, nodes, *, resnet_enabled=False):
+        self.catalog = catalog
+        self.nodes = nodes
+        self.resnet_enabled = resnet_enabled
+
+    # -- shared helpers -----------------------------------------------------
+
+    def _query(self, operation, body, *, serial=False):
+        """Send one planned query to the nodes and return their replies plus trace."""
+        start = perf_counter()
+        plan = self.catalog.query_plan(body.get('dataset'))
+        replies, trace = self.nodes.query(operation, plan, body, serial=serial)
+        return replies, {'strategy': self.catalog.strategy, **trace}, start
+
+    def _location(self, image_id):
+        """Map a validated image identifier to its logical shard and storage node."""
+        match = IMAGE_ID.fullmatch(image_id)
+        if match is None:
+            raise Problem(404, '未找到图片记录')
+        shard = int(match[1])
+        return shard, self.catalog.locate(shard)
+
+    @staticmethod
+    def _request_token(item):
+        """Read the optional idempotency token that makes a retried import safe."""
+        try:
+            return UUID(item['request_id']) if 'request_id' in item else uuid4()
+        except (ValueError, TypeError, AttributeError) as error:
+            raise Problem(400, '请求编号必须是 UUID') from error
+
+    # -- import -------------------------------------------------------------
+
+    def _import_one(self, item, dataset, default_category, partitions, default_tags=()):
+        """Validate one uploaded image, place it, and write it to one node."""
+        if not isinstance(item, dict):
+            raise Problem(400, '图片条目必须是对象')
+        name = filename(item.get('filename'))
+        category = label(item.get('category', default_category), '类别')
+        token = self._request_token(item)
+        capture = validate_capture(item['capture']) if 'capture' in item else {}
+        tags = tag_list(item['tags']) if 'tags' in item else list(default_tags)
+        image = prepare_image(item.get('image'), include_resnet=self.resnet_enabled)
+
+        key = record_key(dataset, token)
+        shard, node = self.catalog.place(dataset, key, partitions)
+        payload = {
+            'id': f's{shard:02}-{key}',
+            'shard': shard,
+            'filename': name,
+            'category': category,
+            'dataset': dataset,
+            **image,
+            'capture': capture,
+            'tags': tags,
+            'now': now(),
+        }
+        return self.nodes.add(node, payload)
+
+    def import_batch(self, body):
+        """Import up to 20 images into one dataset, reporting per-file failures."""
+        dataset = label(body.get('dataset'), '数据集')
+        category = label(body.get('category', '未分类'), '类别')
+        tags = tag_list(body.get('tags', []))
+        partitions = integer(body.get('partitions', 1), '分片数', 1, self.catalog.node_count)
+        files = body.get('files')
+        if not isinstance(files, list) or not 1 <= len(files) <= 20:
+            raise Problem(400, '每批须包含 1–20 张图片')
+
+        results = []
+        for index, item in enumerate(files):
+            try:
+                results.append({'index': index, **self._import_one(item, dataset, category, partitions, tags)})
+            except Problem as error:
+                results.append({'index': index, 'error': error.message, 'status': error.status})
+        return {'results': results}
+
+    def seed(self, photo_demo=False):
+        """Import the bundled demo photos or the reproducible synthetic images."""
+        if photo_demo:
+            manifest = photo_manifest()
+            datasets = [(manifest['dataset'], 3, photo_files(manifest))]
+        else:
+            datasets = [(name, partitions, dataset_files(name, count)) for name, partitions, count in DATASETS]
+
+        inserted, existing = 0, 0
+        for dataset, partitions, files in datasets:
+            partitions = min(partitions, self.catalog.node_count)
+            for file in files:
+                response = self._import_one(file, dataset, '未分类', partitions)
+                inserted += int(response['inserted'])
+                existing += int(not response['inserted'])
+        return {'inserted': inserted, 'existing': existing}
+
+    # -- read ---------------------------------------------------------------
+
+    def browse(self, params):
+        """Return one page of records and the total number of matching records."""
+        started = perf_counter()
+        page_size = integer(params.get('limit', 12), '每页记录数', 1, 100)
+        after = params.get('after')
+        if after and not IMAGE_ID.fullmatch(after):
+            raise Problem(400, '分页游标无效')
+
+        query = {**filters_of(params), 'after': after, 'limit': page_size + 1}
+        replies, trace, start = self._query('list', query)
+        rows = sorted((row for reply in replies for row in reply['records']), key=lambda row: row['id'])
+        page = rows[:page_size]
+        trace['elapsed_ms'] = round((perf_counter() - start) * 1000, 2)
+        self.catalog.record_query('browse', trace, round((perf_counter() - started) * 1000, 2))
+        return {
+            'records': page,
+            'total': sum(reply['total'] for reply in replies),
+            'next': page[-1]['id'] if len(rows) > page_size else None,
+            'trace': trace,
+        }
+
+    def detail(self, image_id, model=None):
+        """Read one record with its embedding and optional demo-photo credit."""
+        _, node = self._location(image_id)
+        record = self.nodes.detail(node, image_id, resolve_model(model))
+        example = example_info(image_id, record['sha256'])
+        return {**record, 'example': example} if example else record
+
+    def content(self, image_id, *, thumbnail=False):
+        """Read the original bytes or the thumbnail stored on the owning node."""
+        _, node = self._location(image_id)
+        return self.nodes.content(node, image_id, thumbnail=thumbnail)
+
+    def _model_options(self):
+        return {
+            'model': MODEL,
+            'dimension': DIMENSION,
+            'models': MODEL_DIMENSIONS if self.resnet_enabled else CLASSIC_DIMENSIONS,
+            'resnet_enabled': self.resnet_enabled,
+            'image_limit': IMAGE_LIMIT,
+        }
+
+    def library_options(self):
+        """Return the datasets and models needed to browse and search the library."""
+        return {'datasets': self.catalog.dataset_names(), **self._model_options()}
+
+    def node_schema(self, node):
+        return self.nodes.schema(node)
+
+    def status(self):
+        """Describe the cluster: routes, feature models, node health, and counts."""
+        checked_at = time()
+        nodes = self.nodes.status()
+        self.catalog.record_nodes(nodes, checked_at)
+        dataset_counts = {}
+        for node in nodes:
+            for name, count in (node.get('datasets') or {}).items():
+                dataset_counts[name] = dataset_counts.get(name, 0) + count
+        return {
+            **self.catalog.describe(),
+            'dataset_counts': dataset_counts,
+            'nodes': nodes,
+            **self._model_options(),
+        }
+
+    # -- search -------------------------------------------------------------
+
+    def _query_vector(self, body):
+        """Turn a query image or a submitted vector into one normalised vector."""
+        has_image, has_vector = 'image' in body, 'vector' in body
+        if has_image == has_vector:
+            raise Problem(400, '请提供一张查询图片或一个查询向量')
+
+        start = perf_counter()
+        model = resolve_model(body.get('model'), body.get('vector'))
+        if has_image:
+            if model == RESNET_MODEL and not self.resnet_enabled:
+                raise Problem(503, '此协调节点未启用 ResNet 图片提取，请用 --resnet 启动。')
+            vector, _ = describe(decode_base64(body['image']), model=model)
+        else:
+            vector = normalize(body['vector'], model)
+        prepare_ms = round((perf_counter() - start) * 1000, 2)
+        return model, vector, prepare_ms
+
+    def search(self, body):
+        """Run a Top-K similarity query and merge the local results of every node."""
+        started = perf_counter()
+        k = integer(body.get('k', 8), 'Top-K', 1, 100)
+        model, vector, prepare_ms = self._query_vector(body)
+
+        query = {**filters_of(body), 'k': k, 'model': model, 'vector': vector.tolist()}
+        replies, trace, start = self._query('search', query, serial=body.get('serial') is True)
+
+        merge_start = perf_counter()
+        rows = sorted((row for reply in replies for row in reply['records']), key=ranking_key)[:k]
+        trace.update(
+            prepare_ms=prepare_ms,
+            merge_ms=round((perf_counter() - merge_start) * 1000, 3),
+            elapsed_ms=round((perf_counter() - start) * 1000, 2),
+            scored=sum(reply['scored'] for reply in replies),
+            sent_candidates=sum(len(reply['records']) for reply in replies),
+        )
+        operation = 'search_image' if 'image' in body else 'search_vector'
+        self.catalog.record_query(operation, trace, round((perf_counter() - started) * 1000, 2))
+        return {'records': rows, 'k': k, 'model': model, 'dimension': vector.size, 'trace': trace}
+
+    # -- write --------------------------------------------------------------
+
+    def update(self, image_id, body):
+        """Apply a metadata, capture, file, or vector patch to one record."""
+        shard, node = self._location(image_id)
+        patch = {key: label(body[key], name)
+                 for key, name in (('dataset', '数据集'), ('category', '类别')) if key in body}
+        if 'filename' in body:
+            patch['filename'] = filename(body['filename'])
+        if 'capture' in body:
+            patch['capture'] = validate_capture(body['capture'])
+        if 'tags' in body:
+            patch['tags'] = tag_list(body['tags'])
+        if 'image' in body and 'vector' in body:
+            raise Problem(400, '替换图片会重算特征，请单独提交手动向量')
+        if 'image' in body:
+            patch.update(prepare_image(body['image'], include_resnet=self.resnet_enabled))
+        if 'vector' in body:
+            model = resolve_model(body.get('model'), body['vector'])
+            patch['model'] = model
+            patch['vector'] = normalize(body['vector'], model).tolist()
+        if not patch:
+            raise Problem(400, '请提供需要修改的字段')
+        if 'expected_revision' in body:
+            patch['expected_revision'] = revision(body['expected_revision'])
+
+        if 'dataset' in patch:
+            # Register the new route before the node write: a failed write can
+            # only widen the query plan, never hide an existing record.
+            self.catalog.extend_route(patch['dataset'], shard)
+        patch['now'] = now()
+        return self.nodes.update(node, image_id, patch)
+
+    def delete(self, image_id, expected_revision=None):
+        """Delete one record after checking its optional revision."""
+        _, node = self._location(image_id)
+        if expected_revision is not None:
+            expected_revision = revision(expected_revision)
+        return self.nodes.delete(node, image_id, expected_revision)
