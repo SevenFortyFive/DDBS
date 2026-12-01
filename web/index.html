@@ -360,9 +360,10 @@
           <label class="field">类别 <input name="category" required maxlength="80" placeholder="例如：花卉"></label>
         </div>
         <label class="field">批量标签 <input name="tags" maxlength="1024" placeholder="例如：外拍，风景（可留空）"></label>
-        <label class="field" id="partition-field">新数据集的分片数
-          <select name="partitions"><option value="1">1 个节点</option><option value="2">2 个节点</option><option value="3">3 个节点</option></select>
-          <small class="subtle">同一数据集后续导入会沿用已有的分片配置。</small>
+        <label class="field" id="partition-field">目标分片数
+          <input name="partitions" type="number" min="1" max="64" value="1" required
+            aria-describedby="partition-help">
+          <small class="subtle" id="partition-help">已有数据集可填更大的值扩片。已有图片保留原位置。</small>
         </label>
         <label class="field">图片文件
           <span class="dropzone import-drop" id="import-drop">

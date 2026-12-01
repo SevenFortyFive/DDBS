@@ -174,11 +174,15 @@ class StorageHTTP:
     def __call__(self, request, path, params):
         if not has_internal_token(request, self.internal_token):
             raise Problem(403, '存储节点需要集群内部凭证')
+        if params.get('node') != str(self.storage.node):
+            raise Problem(503, f'节点身份不匹配，收到节点 {params.get("node", "未知")} 的请求，本节点为 {self.storage.node}')
         method = request.command
         if method == 'GET' and path == '/internal/stats':
             return self.storage.stats(), None
         if method == 'GET' and path == '/internal/schema':
             return self.storage.schema(), None
+        if method == 'GET' and path == '/internal/occupancy':
+            return {'datasets': self.storage.occupied(int(params['shard']))}, None
         if method == 'POST' and path in self._post:
             return self._post[path](request, params), None
         if path.startswith('/internal/records/'):
@@ -186,7 +190,11 @@ class StorageHTTP:
         raise Problem(404, '接口不存在')
 
     def _add(self, request, params):
-        return self.storage.add(request.read_json())
+        body = request.read_json()
+        match = IMAGE_ID.fullmatch(body.get('id', ''))
+        if not match or int(match[1]) != body.get('shard'):
+            raise Problem(409, '图片编号与分片不匹配')
+        return self.storage.add(body)
 
     def _list(self, request, params):
         return self.storage.list_records(request.read_json())
@@ -198,6 +206,8 @@ class StorageHTTP:
         image_id, separator, asset = path.partition('/')
         method = request.command
         if separator:
+            if method == 'GET' and asset == 'exists':
+                return {'exists': self.storage.exists(image_id)}, None
             if method == 'GET' and asset in ('content', 'thumbnail'):
                 return self.storage.content(image_id, thumbnail=asset == 'thumbnail')
             raise Problem(404, '接口不存在')

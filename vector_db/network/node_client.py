@@ -40,7 +40,8 @@ class NodeClient:
         if delay_ms:
             sleep(delay_ms / 1000)
         try:
-            return self._send(self._addresses[node], method, path, body, raw, **options)
+            separator = '&' if '?' in path else '?'
+            return self._send(self._addresses[node], method, f'{path}{separator}node={node}', body, raw, **options)
         except Problem as error:
             if error.status >= 500:
                 raise Problem(503, f'节点 {node} 请求失败（{error.message}）') from error
@@ -59,6 +60,12 @@ class NodeClient:
 
     def add(self, node, body):
         return self._request(node, 'POST', RECORDS_PATH, body)
+
+    def exists(self, node, image_id):
+        return self._request(node, 'GET', f'{RECORDS_PATH}/{image_id}/exists')['exists']
+
+    def occupied(self, node, shard):
+        return self._request(node, 'GET', f'/internal/occupancy?shard={shard}')['datasets']
 
     def detail(self, node, image_id, model):
         return self._request(node, 'GET', f'{RECORDS_PATH}/{image_id}?{urlencode({"model": model})}')
@@ -153,3 +160,6 @@ class NodeClient:
     def status(self):
         """Read every node's statistics in parallel."""
         return list(self._pool.map(self._status, self._addresses))
+
+    def allocation_load(self):
+        return {row['node']: (row['image_bytes'], row['records']) for row in self.status() if row['online']}

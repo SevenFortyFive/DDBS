@@ -23,6 +23,7 @@ from .writes import replace_tags, taxonomy_id, write_capture, write_embedding, w
 
 
 VECTOR_BATCH_SIZE = 512
+NODE_APPLICATION_ID = 0x494D4700
 
 
 class Storage:
@@ -31,6 +32,14 @@ class Storage:
     def __init__(self, path, node):
         self.path, self.node = path, node
         initialize(self.path)
+        with database(self.path) as db:
+            db.execute('BEGIN IMMEDIATE')
+            actual = db.execute('PRAGMA application_id').fetchone()[0]
+            expected = NODE_APPLICATION_ID + node
+            if actual not in (0, expected):
+                raise ValueError(f'{path.name} 的存储库身份与节点 {node} 不匹配')
+            if not actual:
+                db.execute(f'PRAGMA application_id = {expected}')
 
     def schema(self):
         return {'node': self.node, **describe_schema(self.path)}
@@ -77,6 +86,15 @@ class Storage:
         return self._summary(row)
 
     # -- read ---------------------------------------------------------------
+
+    def exists(self, image_id):
+        with database(self.path) as db:
+            return db.execute('SELECT 1 FROM images WHERE id = ?', (image_id,)).fetchone() is not None
+
+    def occupied(self, shard):
+        with database(self.path) as db:
+            return [row['name'] for row in db.execute('''SELECT DISTINCT d.name
+                FROM images i JOIN datasets d ON d.id = i.dataset_id WHERE i.shard = ?''', (shard,))]
 
     def detail(self, image_id, model=None):
         """Read one record together with the embedding of the selected model."""
@@ -166,14 +184,17 @@ class Storage:
         """Read the current data volume and the storage schema version."""
         with database(self.path) as db:
             db.execute('BEGIN')
-            volume = db.execute('''SELECT (SELECT count(*) FROM images) AS records,
-                                   coalesce(sum(size), 0) AS image_bytes FROM image_files''').fetchone()
             database_bytes = db.execute('PRAGMA page_count').fetchone()[0] * db.execute('PRAGMA page_size').fetchone()[0]
+            fragments = [dict(row) for row in db.execute('''SELECT i.shard, count(*) AS records,
+                coalesce(sum(f.size), 0) AS image_bytes FROM images i
+                LEFT JOIN image_files f ON f.image_id = i.id GROUP BY i.shard ORDER BY i.shard''')]
         return {
             'node': self.node,
-            **dict(volume),
+            'records': sum(row['records'] for row in fragments),
+            'image_bytes': sum(row['image_bytes'] for row in fragments),
             'schema_version': SCHEMA_VERSION,
             'database_bytes': database_bytes,
+            'fragments': fragments,
         }
 
     # -- write --------------------------------------------------------------

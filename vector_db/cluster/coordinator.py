@@ -9,6 +9,7 @@ ranking rule in :mod:`vector_db.ranking`.
 
 from datetime import UTC, datetime
 from math import isclose
+from threading import Lock
 from time import perf_counter
 from uuid import UUID, uuid4
 
@@ -20,12 +21,17 @@ from ..images.features import (
     normalize, resolve_model,
 )
 from ..ranking import ranking_key
+from .catalog import MAX_PARTITIONS
 from .validation import IMAGE_ID, filters_of, filename, integer, label, prepare_image, projection_of, revision, tag_list
 
 
 def now() -> str:
     """Return the timestamp stored on every record mutation."""
     return datetime.now(UTC).isoformat(timespec='seconds')
+
+
+def image_id_for(shard, key):
+    return f's{shard:02}-{key}'
 
 
 class Coordinator:
@@ -35,6 +41,7 @@ class Coordinator:
         self.catalog = catalog
         self.nodes = nodes
         self.resnet_enabled = resnet_enabled
+        self._shard_locks = tuple(Lock() for _ in range(64))
 
     # -- shared helpers -----------------------------------------------------
 
@@ -80,9 +87,10 @@ class Coordinator:
         image = prepare_image(item.get('image'), include_resnet=self.resnet_enabled)
 
         key = record_key(dataset, token)
-        shard, node = self.catalog.place(dataset, key, partitions)
+        shard, node = self.catalog.place(dataset, key, partitions, load=self.nodes.allocation_load,
+                                         exists=lambda node, shard: self.nodes.exists(node, image_id_for(shard, key)))
         payload = {
-            'id': f's{shard:02}-{key}',
+            'id': image_id_for(shard, key),
             'shard': shard,
             'filename': name,
             'category': category,
@@ -92,14 +100,14 @@ class Coordinator:
             'tags': tags,
             'now': now(),
         }
-        return self.nodes.add(node, payload)
+        return self._mutate_shard(shard, node, dataset, lambda: self.nodes.add(node, payload), importing=True)
 
     def import_batch(self, body):
         """Import up to 20 images into one dataset, reporting per-file failures."""
         dataset = label(body.get('dataset'), '数据集')
         category = label(body.get('category', '未分类'), '类别')
         tags = tag_list(body.get('tags', []))
-        partitions = integer(body.get('partitions', 1), '分片数', 1, self.catalog.node_count)
+        partitions = integer(body.get('partitions', 1), '分片数', 1, MAX_PARTITIONS)
         files = body.get('files')
         if not isinstance(files, list) or not 1 <= len(files) <= 20:
             raise Problem(400, '每批须包含 1–20 张图片')
@@ -188,6 +196,7 @@ class Coordinator:
             'nodes': self.nodes.status(),
             'coordinator_site': self.nodes.coordinator_site,
             'site_delay_ms': self.nodes.site_delay_ms,
+            'max_partitions': MAX_PARTITIONS,
             **self._model_options(),
         }
 
@@ -268,6 +277,35 @@ class Coordinator:
 
     # -- write --------------------------------------------------------------
 
+    def _mutate_shard(self, shard, node, dataset, write, *, importing=False):
+        if self.catalog.strategy == 'hash':
+            if dataset is not None and not importing:
+                self.catalog.register_dataset(dataset)
+            return write()
+
+        # A timed-out RPC can still commit. Retain its coverage until offline reconciliation.
+        with self._shard_locks[shard % len(self._shard_locks)]:
+            clean = self.catalog.begin_write(shard, dataset)
+            try:
+                result = write()
+            except Problem as error:
+                if clean and error.status < 500:
+                    self._refresh_coverage(shard, node)
+                raise
+            if clean:
+                if importing and result['inserted']:
+                    self.catalog.finish_write(shard)
+                else:
+                    self._refresh_coverage(shard, node)
+            return result
+
+    def _refresh_coverage(self, shard, node):
+        try:
+            occupied = self.nodes.occupied(node, shard)
+        except Problem:
+            return
+        self.catalog.finish_write(shard, occupied)
+
     def update(self, image_id, body):
         """Apply a metadata, capture, file, or vector patch to one record."""
         shard, node = self._location(image_id)
@@ -292,16 +330,14 @@ class Coordinator:
         if 'expected_revision' in body:
             patch['expected_revision'] = revision(body['expected_revision'])
 
-        if 'dataset' in patch:
-            # Register the new route before the node write: a failed write can
-            # only widen the query plan, never hide an existing record.
-            self.catalog.extend_route(patch['dataset'], shard)
         patch['now'] = now()
+        if 'dataset' in patch:
+            return self._mutate_shard(shard, node, patch['dataset'], lambda: self.nodes.update(node, image_id, patch))
         return self.nodes.update(node, image_id, patch)
 
     def delete(self, image_id, expected_revision=None):
         """Delete one record after checking its optional revision."""
-        _, node = self._location(image_id)
+        shard, node = self._location(image_id)
         if expected_revision is not None:
             expected_revision = revision(expected_revision)
-        return self.nodes.delete(node, image_id, expected_revision)
+        return self._mutate_shard(shard, node, None, lambda: self.nodes.delete(node, image_id, expected_revision))

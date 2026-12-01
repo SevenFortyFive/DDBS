@@ -163,19 +163,25 @@
           <mxGeometry as="geometry" x="70" y="829" width="1460" height="34" />
         </mxCell>
         <mxCell id="database_nodes" value="&lt;b&gt;database_nodes&lt;/b&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;font-size:14px;color:#4A6257&quot;&gt;存储节点&lt;/span&gt;" style="swimlane;childLayout=stackLayout;horizontalStack=0;resizeParent=0;horizontal=1;startSize=46;container=1;collapsible=0;rounded=0;swimlaneLine=1;fillColor=#F1F7F3;swimlaneFillColor=#FFFFFF;strokeColor=#BACDC1;fontColor=#202A25;fontFamily=Microsoft YaHei;fontSize=19;html=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;" vertex="1" parent="1" data-table="database_nodes" data-source="vector_db/cluster/catalog.py">
-          <mxGeometry as="geometry" x="96" y="245" width="295" height="72" />
+          <mxGeometry as="geometry" x="96" y="245" width="295" height="98" />
         </mxCell>
         <mxCell id="database_nodes-field-id" parent="database_nodes" vertex="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Consolas;fontSize=16;fontColor=#202A25;spacingLeft=12;overflow=hidden;" value="&lt;b style=&quot;color:#114B34&quot;&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#4A6257;font-size:13px&quot;&gt;INTEGER&lt;/span&gt;">
           <mxGeometry as="geometry" x="0" y="46" width="295" height="26" />
         </mxCell>
+        <mxCell id="database_nodes-field-site" parent="database_nodes" vertex="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Consolas;fontSize=16;fontColor=#202A25;spacingLeft=12;overflow=hidden;" value="site&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#4A6257;font-size:13px&quot;&gt;INTEGER&lt;/span&gt;">
+          <mxGeometry as="geometry" x="0" y="72" width="295" height="26" />
+        </mxCell>
         <mxCell id="fragments" value="&lt;b&gt;fragments&lt;/b&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;font-size:14px;color:#E3F1E9&quot;&gt;分片与所属节点&lt;/span&gt;" style="swimlane;childLayout=stackLayout;horizontalStack=0;resizeParent=0;horizontal=1;startSize=46;container=1;collapsible=0;rounded=0;swimlaneLine=1;fillColor=#176343;swimlaneFillColor=#FFFFFF;strokeColor=#BACDC1;fontColor=#FFFFFF;fontFamily=Microsoft YaHei;fontSize=19;html=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;" vertex="1" parent="1" data-table="fragments" data-source="vector_db/cluster/catalog.py">
-          <mxGeometry as="geometry" x="576" y="232" width="342" height="98" />
+          <mxGeometry as="geometry" x="576" y="232" width="342" height="124" />
         </mxCell>
         <mxCell id="fragments-field-id" parent="fragments" vertex="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Consolas;fontSize=16;fontColor=#202A25;spacingLeft=12;overflow=hidden;" value="&lt;b style=&quot;color:#114B34&quot;&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#4A6257;font-size:13px&quot;&gt;INTEGER&lt;/span&gt;">
           <mxGeometry as="geometry" x="0" y="46" width="342" height="26" />
         </mxCell>
         <mxCell id="fragments-field-node_id" parent="fragments" vertex="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Consolas;fontSize=16;fontColor=#202A25;spacingLeft=12;overflow=hidden;" value="&lt;b style=&quot;color:#114B34&quot;&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;node_id&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#4A6257;font-size:13px&quot;&gt;INTEGER&lt;/span&gt;">
           <mxGeometry as="geometry" x="0" y="72" width="342" height="26" />
+        </mxCell>
+        <mxCell id="fragments-field-route_dirty" parent="fragments" vertex="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Consolas;fontSize=16;fontColor=#202A25;spacingLeft=12;overflow=hidden;" value="route_dirty&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#4A6257;font-size:13px&quot;&gt;INTEGER&lt;/span&gt;">
+          <mxGeometry as="geometry" x="0" y="98" width="342" height="26" />
         </mxCell>
         <mxCell id="datasets" value="&lt;b&gt;datasets&lt;/b&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;font-size:14px;color:#4A6257&quot;&gt;数据集目录&lt;/span&gt;" style="swimlane;childLayout=stackLayout;horizontalStack=0;resizeParent=0;horizontal=1;startSize=46;container=1;collapsible=0;rounded=0;swimlaneLine=1;fillColor=#F1F7F3;swimlaneFillColor=#FFFFFF;strokeColor=#BACDC1;fontColor=#202A25;fontFamily=Microsoft YaHei;fontSize=19;html=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;" vertex="1" parent="1" data-table="datasets" data-source="vector_db/cluster/catalog.py">
           <mxGeometry as="geometry" x="1120" y="160" width="350" height="72" />
@@ -184,7 +190,7 @@
           <mxGeometry as="geometry" x="0" y="46" width="350" height="26" />
         </mxCell>
         <mxCell id="dataset_shards" value="&lt;b&gt;dataset_shards&lt;/b&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;font-size:14px;color:#E3F1E9&quot;&gt;写入与查询路由&lt;/span&gt;" style="swimlane;childLayout=stackLayout;horizontalStack=0;resizeParent=0;horizontal=1;startSize=46;container=1;collapsible=0;rounded=0;swimlaneLine=1;fillColor=#176343;swimlaneFillColor=#FFFFFF;strokeColor=#BACDC1;fontColor=#FFFFFF;fontFamily=Microsoft YaHei;fontSize=19;html=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;" vertex="1" parent="1" data-table="dataset_shards" data-source="vector_db/cluster/catalog.py">
-          <mxGeometry as="geometry" x="1120" y="350" width="350" height="150" />
+          <mxGeometry as="geometry" x="1120" y="350" width="350" height="176" />
         </mxCell>
         <mxCell id="dataset_shards-field-dataset" parent="dataset_shards" vertex="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Consolas;fontSize=16;fontColor=#202A25;spacingLeft=12;overflow=hidden;" value="&lt;b style=&quot;color:#114B34&quot;&gt;PK / FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;dataset&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#4A6257;font-size:13px&quot;&gt;TEXT&lt;/span&gt;">
           <mxGeometry as="geometry" x="0" y="46" width="350" height="26" />
@@ -197,6 +203,23 @@
         </mxCell>
         <mxCell id="dataset_shards-field-query_enabled" parent="dataset_shards" vertex="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Consolas;fontSize=16;fontColor=#202A25;spacingLeft=12;overflow=hidden;" value="query_enabled&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#4A6257;font-size:13px&quot;&gt;INTEGER&lt;/span&gt;">
           <mxGeometry as="geometry" x="0" y="124" width="350" height="26" />
+        </mxCell>
+        <mxCell id="dataset_shards-field-legacy_write" parent="dataset_shards" vertex="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Consolas;fontSize=16;fontColor=#202A25;spacingLeft=12;overflow=hidden;" value="legacy_write&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#4A6257;font-size:13px&quot;&gt;INTEGER&lt;/span&gt;">
+          <mxGeometry as="geometry" x="0" y="150" width="350" height="26" />
+        </mxCell>
+        <mxCell id="import_assignments" value="&lt;b&gt;import_assignments&lt;/b&gt;&amp;nbsp;&amp;nbsp;导入位置" style="swimlane;childLayout=stackLayout;horizontalStack=0;resizeParent=0;startSize=46;container=1;collapsible=0;swimlaneLine=1;fillColor=#F1F7F3;swimlaneFillColor=#FFFFFF;strokeColor=#BACDC1;fontColor=#202A25;fontFamily=Microsoft YaHei;fontSize=19;html=1;align=left;verticalAlign=middle;spacingLeft=12;" vertex="1" parent="1" data-table="import_assignments" data-source="vector_db/cluster/catalog.py">
+          <mxGeometry as="geometry" x="1120" y="550" width="350" height="98" />
+        </mxCell>
+        <mxCell id="import_assignments-field-record_key" parent="import_assignments" vertex="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Consolas;fontSize=16;fontColor=#202A25;spacingLeft=12;overflow=hidden;" value="PK&amp;nbsp;&amp;nbsp;record_key&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#4A6257;font-size:13px&quot;&gt;TEXT&lt;/span&gt;">
+          <mxGeometry as="geometry" x="0" y="46" width="350" height="26" />
+        </mxCell>
+        <mxCell id="import_assignments-field-shard" parent="import_assignments" vertex="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Consolas;fontSize=16;fontColor=#202A25;spacingLeft=12;overflow=hidden;" value="FK&amp;nbsp;&amp;nbsp;shard&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#4A6257;font-size:13px&quot;&gt;INTEGER&lt;/span&gt;">
+          <mxGeometry as="geometry" x="0" y="72" width="350" height="26" />
+        </mxCell>
+        <mxCell id="fragments-import_assignments" source="fragments" target="import_assignments" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#537263;strokeWidth=2;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;exitX=1;exitY=0.8;entryX=0;entryY=0.5;" edge="1" parent="1" data-relation="import_assignments.shard → fragments.id">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points"><mxPoint x="1008" y="331" /><mxPoint x="1008" y="599" /></Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="config" value="&lt;b&gt;config&lt;/b&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;font-size:14px;color:#4A6257&quot;&gt;集群配置&lt;/span&gt;" style="swimlane;childLayout=stackLayout;horizontalStack=0;resizeParent=0;horizontal=1;startSize=46;container=1;collapsible=0;rounded=0;swimlaneLine=1;fillColor=#F1F7F3;swimlaneFillColor=#FFFFFF;strokeColor=#BACDC1;fontColor=#202A25;fontFamily=Microsoft YaHei;fontSize=19;html=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;" vertex="1" parent="1" data-table="config" data-source="vector_db/cluster/catalog.py">
           <mxGeometry as="geometry" x="96" y="508" width="295" height="98" />

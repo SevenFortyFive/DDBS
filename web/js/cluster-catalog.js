@@ -8,7 +8,7 @@ const INDEX_ORIGINS = { c: '显式创建', pk: '主键', u: '唯一约束' };
 let localTables = [];
 let schemaRequest = 0;
 
-export function renderCatalog({ global_schemas, shards }) {
+export function renderCatalog({ global_schemas, shards, nodes, uncertain_shards }) {
   const schemas = global_schemas.map((schema) => `<tr>
     <td><code>${esc(schema.relation_name)}</code></td>
     <td>${esc(schema.primary_key.join('、'))}</td>
@@ -17,10 +17,20 @@ export function renderCatalog({ global_schemas, shards }) {
   </tr>`);
   $('#global-schemas').innerHTML = table(['全局关系', '主键', '属性', '关系说明'], schemas, '暂无全局关系。');
 
-  const rows = shards.map(({ id, node_id }) =>
-    `<tr><th scope="row"><span class="chip shard">${shardLabel(id)}</span></th>
-      <td><span class="chip node">节点 ${pretty(node_id)}</span></td></tr>`);
-  $('#fragment-allocations').innerHTML = table(['逻辑分片', '存储节点'], rows, '暂无已分配的逻辑分片。');
+  const inventories = new Map(nodes.filter((node) => node.online)
+    .map((node) => [node.node, new Map(node.fragments.map((fragment) => [fragment.shard, fragment]))]));
+  const uncertain = new Set(uncertain_shards);
+  const rows = shards.map(({ id, node_id }) => {
+    const inventory = inventories.get(node_id);
+    const fragment = inventory?.get(id);
+    return `<tr><th scope="row"><span class="chip shard">${shardLabel(id)}</span>
+      ${uncertain.has(id) ? '<span class="subtle">路由待核对</span>' : ''}</th>
+      <td><span class="chip node">节点 ${pretty(node_id)}</span></td>
+      <td>${inventory ? pretty(fragment?.records ?? 0) : '—'}</td>
+      <td>${inventory ? bytes(fragment?.image_bytes ?? 0) : '—'}</td></tr>`;
+  });
+  $('#fragment-allocations').innerHTML =
+    table(['逻辑分片', '存储节点', '图片数', '原图大小'], rows, '暂无已分配的逻辑分片。');
 }
 
 export function setSchemaNodes(nodes) {

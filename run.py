@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 
 from vector_db.cluster.catalog import STRATEGIES, Catalog
 from vector_db.cluster.coordinator import Coordinator
+from vector_db.cluster.maintenance import check_local_routes
 from vector_db.errors import Problem
 from vector_db.images.resnet import load_resnet
 from vector_db.network.access import Access, bearer
@@ -28,6 +29,7 @@ from vector_db.network.api import CoordinatorHTTP, StorageHTTP
 from vector_db.network.node_client import NodeClient
 from vector_db.network.transport import rpc, server
 from vector_db.storage.backfill import backfill_resnet
+from vector_db.storage.connection import service_lock
 from vector_db.storage.node import Storage
 from vector_db.storage.schema import SCHEMA_VERSION
 
@@ -79,25 +81,27 @@ def coordinator(args):
     if not valid:
         raise ValueError('请按节点编号顺序提供 1–8 个不同的 HTTP 节点地址')
 
-    sites, delay = site_configuration(args, len(urls))
+    _, delay = site_configuration(args, len(urls))
     if args.resnet:
         load_resnet()
-    catalog = Catalog(args.db, args.strategy, len(urls))
-    nodes = NodeClient(urls, partial(rpc, headers=bearer(token)), sites=sites, site_delay=delay)
-    try:
-        app = Coordinator(catalog, nodes, resnet_enabled=args.resnet)
-        if not configured_password:
-            print(f'本次管理员密码：{password}', flush=True)
-        serve_application(args, CoordinatorHTTP(app, ROOT / 'web', Access(password, token, args.port)))
-    finally:
-        nodes.close()
+    with service_lock(args.db):
+        catalog = Catalog(args.db, args.strategy, len(urls), sites=args.node_sites)
+        nodes = NodeClient(urls, partial(rpc, headers=bearer(token)), sites=catalog.sites(), site_delay=delay)
+        try:
+            app = Coordinator(catalog, nodes, resnet_enabled=args.resnet)
+            if not configured_password:
+                print(f'本次管理员密码：{password}', flush=True)
+            serve_application(args, CoordinatorHTTP(app, ROOT / 'web', Access(password, token, args.port)))
+        finally:
+            nodes.close()
 
 
 def node(args):
     """Start one storage node process."""
     token = internal_token()
     args.db.parent.mkdir(parents=True, exist_ok=True)
-    serve_application(args, StorageHTTP(Storage(args.db, args.id), token))
+    with service_lock(args.db):
+        serve_application(args, StorageHTTP(Storage(args.db, args.id), token))
 
 
 def process(*arguments, env=None):
@@ -269,6 +273,13 @@ def main():
     neural = commands.add_parser('index-resnet', help='为本地存储节点补算 ResNet-18 向量')
     neural.add_argument('--data-dir', type=Path, default=ROOT / '.data' / 'hybrid')
     neural.set_defaults(action=index_resnet)
+
+    verify = commands.add_parser('verify', help='只读核对本地节点、分片和查询路由')
+    gc_routes = commands.add_parser('gc-routes', help='预览或离线修复本地查询路由')
+    gc_routes.add_argument('--apply', action='store_true', help='停止集群后应用修复')
+    for command in (verify, gc_routes):
+        command.add_argument('--data-dir', type=Path, default=ROOT / '.data' / 'hybrid')
+        command.set_defaults(action=check_local_routes)
 
     args = parser.parse_args()
     try:

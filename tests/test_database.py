@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 from urllib.parse import urlencode
+from uuid import UUID
 import base64
 import json
 import sqlite3
@@ -21,8 +22,9 @@ from PIL import Image, TiffImagePlugin
 
 from vector_db.cluster.catalog import CATALOG_VERSION, Catalog
 from vector_db.cluster.coordinator import Coordinator
+from vector_db.cluster.maintenance import check_local_routes, inspect_routes
 from vector_db.errors import Problem
-from vector_db.images.demo import PHOTO_DIR, photo_manifest, photo_token
+from vector_db.images.demo import PHOTO_DIR, photo_manifest, photo_token, record_key
 from vector_db.images.features import DIMENSION, LEGACY_MODEL, MODEL, MODEL_DIMENSIONS, RESNET_MODEL, describe
 from vector_db.network.access import Access, bearer
 from vector_db.network.api import CoordinatorHTTP, StorageHTTP
@@ -30,7 +32,7 @@ from vector_db.network.node_client import NodeClient
 from vector_db.network.transport import Handler
 from vector_db.ranking import rank_batches, ranking_key
 from vector_db.storage.backfill import backfill_resnet
-from vector_db.storage.connection import database
+from vector_db.storage.connection import database, service_lock
 from vector_db.storage.node import Storage
 
 
@@ -97,12 +99,18 @@ class CatalogTests(TestCase):
 
             hybrid = Catalog(root / 'hybrid.sqlite', 'hybrid', 3)
             shard, node = hybrid.place('Photos', 'a' * 32, 2)
+            hybrid.begin_write(shard, 'Photos')
+            hybrid.finish_write(shard)
             self.assertEqual(hybrid.query_plan('Photos'), {node: [shard]})
             self.assertEqual(hybrid.query_plan(None), {1: None, 2: None, 3: None})
 
             per_dataset = Catalog(root / 'dataset.sqlite', 'dataset', 3)
             first, first_node = per_dataset.place('A', 'b' * 32, 3)
             second, second_node = per_dataset.place('B', 'c' * 32, 3)
+            per_dataset.begin_write(first, 'A')
+            per_dataset.finish_write(first)
+            per_dataset.begin_write(second, 'B')
+            per_dataset.finish_write(second)
             self.assertNotEqual(first_node, second_node)
             self.assertEqual(per_dataset.query_plan('A'), {first_node: [first]})
             self.assertEqual(per_dataset.query_plan('B'), {second_node: [second]})
@@ -139,7 +147,7 @@ class CatalogTests(TestCase):
                     db.execute("INSERT INTO placements VALUES ('Photos', 7)")
                     db.execute("INSERT INTO dataset_routes VALUES ('Photos', 7), ('Archive', 9), ('Archive', 7)")
                 catalog = Catalog(path, 'hybrid', 2)
-                self.assertEqual(catalog.place('Photos', 'a' * 32, 2), (7, 2))
+                self.assertEqual(catalog.place('Photos', 'a' * 32, 1), (7, 2))
                 self.assertEqual(catalog.locate(9), 1)
                 self.assertEqual(catalog.query_plan('Archive'), {2: [7], 1: [9]})
                 description = Catalog(path, 'hybrid', 2).describe()
@@ -185,12 +193,13 @@ class CatalogTests(TestCase):
                 'Photos': {'write_shards': [4, 5], 'query_shards': [4]},
             })
             self.assertEqual(catalog.query_plan('Photos'), {1: [4]})
-            catalog.extend_route('Photos', 5)
+            catalog.begin_write(5, 'Photos')
+            catalog.finish_write(5)
             self.assertEqual(Catalog(path, 'hybrid', 2).query_plan('Photos'), {1: [4], 2: [5]})
             with database(path) as db:
                 tables = db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
                 self.assertEqual({row['name'] for row in tables},
-                                 {'config', 'database_nodes', 'fragments', 'datasets', 'dataset_shards'})
+                                 {'config', 'database_nodes', 'fragments', 'datasets', 'dataset_shards', 'import_assignments'})
                 self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
             with database(path.with_name('catalog.before-v3.sqlite')) as backup:
                 self.assertEqual(backup.execute('SELECT query_count FROM query_statistics').fetchone()[0], 42)
@@ -536,6 +545,116 @@ class ClusterTests(TestCase):
         moved = self.call('POST', '/api/search', dict(query, dataset='Moved'))
         self.assertEqual([row['id'] for row in moved['records']], [first['id']])
         self.expect_status(400, 'GET', '/api/images?captured_from=2024-06-16&captured_to=' + DATE)
+
+    def test_refuses_all_requests_to_swapped_nodes_and_pins_storage_identity(self):
+        raw = jpeg()
+        row = self.ingest(raw)['record']
+        client = self.app.coordinator.nodes
+        addresses = client._addresses
+        addresses[1], addresses[2] = addresses[2], addresses[1]
+        status = self.call('GET', '/api/nodes')['nodes']
+        self.assertEqual([node['online'] for node in status], [False, False, True])
+        path = f'/api/images/{row["id"]}'
+        self.expect_status(503, 'GET', path)
+        self.expect_status(503, 'GET', path + '/content')
+        self.expect_status(503, 'GET', '/api/images?dataset=Photos')
+        self.assertEqual(self.ingest(raw)['status'], 503)
+        with database(self.root / 'node-2.sqlite') as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM images').fetchone()[0], 0)
+        with self.assertRaisesRegex(ValueError, '身份'):
+            Storage(self.root / 'node-1.sqlite', 2)
+
+    def test_dataset_edit_and_delete_prune_empty_routes(self):
+        first = self.ingest(jpeg())['record']
+        path = f'/api/images/{first["id"]}'
+        moved = self.call('PATCH', path, {'dataset': 'Moved', 'expected_revision': 1})
+        self.assertEqual((moved['id'], moved['shard']), (first['id'], first['shard']))
+        self.expect_status(409, 'PATCH', path, {'dataset': 'FailedEdit', 'expected_revision': 1})
+        routes = self.call('GET', '/api/nodes')['datasets']
+        self.assertEqual(routes['Photos'], {'write_shards': [first['shard']], 'query_shards': []})
+        self.assertEqual(routes['Moved'], {'write_shards': [], 'query_shards': [first['shard']]})
+        self.assertNotIn('FailedEdit', routes)
+        self.call('DELETE', path)
+        self.assertNotIn('Moved', self.call('GET', '/api/nodes')['datasets'])
+
+    def test_uncertain_write_keeps_routes_until_offline_repair(self):
+        row = self.ingest(jpeg())['record']
+        client = self.app.coordinator.nodes
+        update = client.update
+
+        def commit_without_response(*args):
+            update(*args)
+            raise Problem(503, '模拟响应超时')
+
+        path = f'/api/images/{row["id"]}'
+        with patch.object(client, 'update', side_effect=commit_without_response):
+            self.expect_status(503, 'PATCH', path, {'dataset': 'Moved'})
+        self.assertEqual(self.call('GET', '/api/images?dataset=Moved')['total'], 1)
+        self.expect_status(409, 'PATCH', path, {'dataset': 'FailedEdit', 'expected_revision': 1})
+        catalog_path = self.root / 'catalog.sqlite'
+        paths = {node: self.root / f'node-{node}.sqlite' for node in range(1, 4)}
+        result = inspect_routes(catalog_path, paths)
+        self.assertEqual(result['empty'], [('FailedEdit', row['shard']), ('Photos', row['shard'])])
+        self.assertEqual(result['dirty'], {row['shard']})
+        self.assertEqual(result['missing'], [])
+        args = SimpleNamespace(data_dir=self.root, apply=True, command='gc-routes')
+        with service_lock(paths[1]), self.assertRaisesRegex(ValueError, '正在运行'):
+            check_local_routes(args)
+        with patch('builtins.print'):
+            check_local_routes(args)
+        result = inspect_routes(catalog_path, paths)
+        self.assertFalse(result['empty'] or result['dirty'] or result['missing'])
+        self.assertEqual(self.call('GET', '/api/images?dataset=Moved')['total'], 1)
+
+    def test_hybrid_expansion_preserves_old_and_new_import_assignments(self):
+        raw = jpeg()
+        first_token = str(UUID(int=1))
+        first = self.ingest(raw, token=first_token)['record']
+        # Recreate the v3 layout without the fields introduced by migration.
+        catalog_path = self.root / 'catalog.sqlite'
+        with database(catalog_path) as db:
+            db.execute('DROP TABLE import_assignments')
+            db.execute('ALTER TABLE dataset_shards DROP COLUMN legacy_write')
+            db.execute('ALTER TABLE fragments DROP COLUMN route_dirty')
+            db.execute('ALTER TABLE database_nodes DROP COLUMN site')
+            db.execute('PRAGMA user_version=3')
+        self.app.coordinator.catalog = Catalog(catalog_path, 'hybrid', 3, sites=(1, 2, 2))
+        self.assertTrue(catalog_path.with_name('catalog.before-v4.sqlite').exists())
+        self.assertEqual(Catalog(catalog_path, 'hybrid', 3).sites(), (1, 2, 2))
+
+        def slots(token, count):
+            key = record_key('Photos', UUID(token))
+            return int.from_bytes(sha256(key.encode('ascii')).digest()[:8], 'big') % count
+
+        self.assertNotEqual(slots(first_token, 5), 0)
+        retry = self.ingest(raw, token=first_token, partitions=5)
+        self.assertFalse(retry['inserted'])
+        self.assertEqual(retry['record']['id'], first['id'])
+        routes = self.call('GET', '/api/nodes')['datasets']['Photos']
+        self.assertEqual(len(routes['write_shards']), 5)
+        self.assertEqual(routes['query_shards'], [first['shard']])
+        new_token = next(str(UUID(int=index)) for index in range(2, 50)
+                         if slots(str(UUID(int=index)), 5) and slots(str(UUID(int=index)), 6) != slots(str(UUID(int=index)), 5))
+        second = self.ingest(raw, token=new_token)['record']
+        self.assertNotEqual(second['shard'], first['shard'])
+        retry = self.ingest(raw, token=new_token, partitions=6)
+        self.assertFalse(retry['inserted'])
+        self.assertEqual(retry['record']['id'], second['id'])
+        self.assertEqual(self.call('GET', '/api/images?dataset=Photos')['total'], 2)
+        fragments = [part for node in self.call('GET', '/api/nodes')['nodes'] for part in node['fragments']]
+        self.assertEqual({part['shard']: part['records'] for part in fragments},
+                         {first['shard']: 1, second['shard']: 1})
+
+    def test_new_dataset_prefers_less_occupied_online_node(self):
+        raw = jpeg()
+        first = self.ingest(raw)['record']
+        del self.nodes['http://node-3']
+        with database(self.root / 'catalog.sqlite') as db:
+            db.execute('INSERT INTO fragments(node_id) VALUES (2), (2), (2)')
+        second = self.ingest(raw, dataset='Second')['record']
+        self.assertEqual((first['node'], second['node']), (1, 2))
+        third = self.ingest(raw, dataset='Third')['record']
+        self.assertEqual(third['node'], 1)  # Equal live load breaks ties by allocated shards.
 
     def test_tags_and_revision_history_across_catalog_and_storage(self):
         raw = base64.b64encode(jpeg()).decode()

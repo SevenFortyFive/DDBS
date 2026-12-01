@@ -98,13 +98,9 @@ function renderDatasetOptions(names) {
 }
 
 function renderPartitionOptions(data) {
-  $('#partition-field').hidden = data.strategy !== 'hybrid';
-  const select = $('#partition-field select');
-  const partitions = Math.min(data.nodes.length, 8);
-  if (select.options.length !== partitions) {
-    select.replaceChildren(...Array.from({ length: partitions },
-      (_, index) => new Option(`${index + 1} 个节点`, String(index + 1))));
-  }
+  const field = $('#partition-field');
+  field.hidden = data.strategy !== 'hybrid';
+  $('input', field).max = data.max_partitions;
 }
 
 function renderRoutes(data) {
