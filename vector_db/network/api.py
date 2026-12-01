@@ -7,7 +7,7 @@ internal coordinator traffic.
 
 import re
 
-from ..cluster.validation import IMAGE_ID
+from ..cluster.validation import IMAGE_ID, table_page
 from ..errors import Problem
 from ..images.demo import PHOTO_DIR, photo_manifest
 from .access import has_internal_token, require_same_origin
@@ -15,7 +15,7 @@ from .access import has_internal_token, require_same_origin
 
 DEMO_PHOTO_PATH = re.compile(r'/demo/photos/([a-z0-9-]+\.jpg)')
 JS_MODULE_PATH = re.compile(r'/js/([a-z0-9-]+)\.js')
-NODE_SCHEMA_PATH = re.compile(r'/api/nodes/([1-9])/schema')
+DATABASE_PATH = re.compile(r'/api/(?:catalog|nodes/([1-9]))/(schema|rows)')
 PUBLIC_FILES = {
     '/': ('index.html', 'text/html'),
     '/app.js': ('app.js', 'text/javascript'),
@@ -69,9 +69,12 @@ class CoordinatorHTTP:
             if path == '/api/nodes':
                 self._require_admin(request)
                 return self.coordinator.status(), None
-            if match := NODE_SCHEMA_PATH.fullmatch(path):
+            if match := DATABASE_PATH.fullmatch(path):
                 self._require_admin(request)
-                return self.coordinator.node_schema(int(match[1])), None
+                node = int(match[1]) if match[1] else None
+                if match[2] == 'schema':
+                    return self.coordinator.database_schema(node), None
+                return self.coordinator.database_rows(node, *table_page(params)), None
         if method == 'POST' and path in self._post:
             if path != '/api/search':
                 self._require_admin(request)
@@ -181,6 +184,8 @@ class StorageHTTP:
             return self.storage.stats(), None
         if method == 'GET' and path == '/internal/schema':
             return self.storage.schema(), None
+        if method == 'GET' and path == '/internal/rows':
+            return self.storage.table_rows(*table_page(params)), None
         if method == 'GET' and path == '/internal/occupancy':
             return {'datasets': self.storage.occupied(int(params['shard']))}, None
         if method == 'POST' and path in self._post:

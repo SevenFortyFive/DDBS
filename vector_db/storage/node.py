@@ -18,7 +18,7 @@ from ..images.features import CLASSIC_DIMENSIONS, IMAGE_TYPES, MODEL, MODEL_DIME
 from ..ranking import rank_batches
 from .connection import database
 from .queries import CARD_FIELDS, CARD_FROM, SUMMARY_FIELDS, SUMMARY_FROM, build_where
-from .schema import SCHEMA_VERSION, describe_schema, initialize
+from .schema import SCHEMA_VERSION, describe_schema, initialize, read_table_rows
 from .writes import replace_tags, taxonomy_id, write_capture, write_embedding, write_file, write_revision
 
 
@@ -43,6 +43,9 @@ class Storage:
 
     def schema(self):
         return {'node': self.node, **describe_schema(self.path)}
+
+    def table_rows(self, name, limit, offset):
+        return read_table_rows(self.path, name, limit, offset)
 
     # -- record shaping -----------------------------------------------------
 

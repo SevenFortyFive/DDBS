@@ -21,6 +21,7 @@ from ..images.features import (
     normalize, resolve_model,
 )
 from ..ranking import ranking_key
+from ..storage.schema import describe_schema, read_table_rows
 from .catalog import MAX_PARTITIONS
 from .validation import IMAGE_ID, filters_of, filename, integer, label, prepare_image, projection_of, revision, tag_list
 
@@ -186,8 +187,15 @@ class Coordinator:
         """Return the datasets and models needed to browse and search the library."""
         return {'datasets': self.catalog.dataset_names(), **self._model_options()}
 
-    def node_schema(self, node):
+    def database_schema(self, node):
+        if node is None:
+            return describe_schema(self.catalog.path)
         return self.nodes.schema(node)
+
+    def database_rows(self, node, name, limit, offset):
+        if node is None:
+            return read_table_rows(self.catalog.path, name, limit, offset)
+        return self.nodes.table_rows(node, name, limit, offset)
 
     def status(self):
         """Describe the cluster: routes, feature models, node health, and counts."""

@@ -52,6 +52,15 @@ def revision(value: object) -> int:
     return integer(value, '版本号', 1, MAX_REVISION)
 
 
+def table_page(params):
+    """Validate the table and bound the amount of data in an inspection response."""
+    name = params.get('table', '')
+    if not name or len(name) > 255:
+        raise Problem(400, '请指定有效的表名')
+    return name, integer(params.get('limit', 10), '每页行数', 1, 50), integer(
+        params.get('offset', 0), '起始行数', 0, 999_999_999)
+
+
 def projection_of(source, *, default='summary'):
     """Validate the shared browse and search result projections."""
     projection = source.get('projection', default)

@@ -16,7 +16,9 @@ untouched and reportable.
 
 from datetime import UTC, datetime
 from hashlib import sha256
+from math import isfinite
 from sqlite3 import sqlite_version
+from struct import iter_unpack
 
 from ..errors import Problem
 from ..images.features import LEGACY_MODEL, MODEL, describe, inspect_image
@@ -25,6 +27,8 @@ from .writes import write_capture, write_embedding, write_file
 
 
 SCHEMA_VERSION = 4
+CELL_TEXT_LIMIT = 1000
+VECTOR_SAMPLE_SIZE = 6
 SCHEMA = (
     '''CREATE TABLE images (
         id TEXT PRIMARY KEY NOT NULL, shard INTEGER NOT NULL CHECK(shard > 0),
@@ -160,17 +164,24 @@ def backfill_model(db):
         write_embedding(db, row['image_id'], vector.tobytes(), 'extracted', timestamp)
 
 
+def _table_names(db):
+    return [row['name'] for row in db.execute("SELECT name FROM sqlite_schema WHERE type = 'table' "
+                                             "AND name NOT GLOB 'sqlite_*' ORDER BY name")]
+
+
+def _columns(db, name):
+    return [dict(column) for column in db.execute('''
+        SELECT name, type, "notnull" AS not_null, pk, dflt_value AS default_value
+        FROM pragma_table_info(?, 'main') ORDER BY cid''', (name,))]
+
+
 def describe_schema(path):
     """Read the local relation and storage definitions from SQLite metadata."""
-    with database(path) as db:
+    with database(path, readonly=True) as db:
         db.execute('BEGIN')
         tables = []
-        for row in db.execute("SELECT name FROM sqlite_schema WHERE type = 'table' "
-                              "AND name NOT GLOB 'sqlite_*' ORDER BY name"):
-            name = row['name']
-            columns = [dict(column) for column in db.execute('''
-                SELECT name, type, "notnull" AS not_null, pk, dflt_value AS default_value
-                FROM pragma_table_info(?, 'main') ORDER BY cid''', (name,))]
+        for name in _table_names(db):
+            columns = _columns(db, name)
             foreign_keys = [dict(key) for key in db.execute('''
                 SELECT id, seq, "from" AS source, "table" AS target_table, "to" AS target_column,
                        on_update, on_delete
@@ -191,6 +202,54 @@ def describe_schema(path):
             'page_size': db.execute('PRAGMA page_size').fetchone()[0],
             'tables': tables,
         }
+
+
+def _quoted(name):
+    return '"' + name.replace('"', '""') + '"'
+
+
+def _cell_preview(value, blob_size):
+    if blob_size is not None:
+        preview = {'bytes': blob_size}
+        if value and len(value) % 4 == 0:
+            preview['sample'] = [number if isfinite(number) else None for (number,) in iter_unpack('<f', value)]
+        return preview
+    if isinstance(value, str) and len(value) > CELL_TEXT_LIMIT:
+        return {'text': value[:CELL_TEXT_LIMIT], 'truncated': True}
+    if (isinstance(value, int) and abs(value) > 2 ** 53 - 1
+            or isinstance(value, float) and not isfinite(value)):
+        return str(value)
+    return value
+
+
+def read_table_rows(path, name, limit, offset):
+    """Page through a table in key order using one read-only snapshot per page."""
+    with database(path, readonly=True) as db:
+        db.execute('BEGIN')
+        if name not in _table_names(db):
+            raise Problem(404, '未找到该数据库表')
+        fields = _columns(db, name)
+        columns = [field['name'] for field in fields]
+        keys = sorted((field for field in fields if field['pk']), key=lambda field: field['pk'])
+        order = ', '.join(_quoted(field['name']) for field in keys) or 'rowid'
+        source = _quoted(name)
+        values, sizes = [], []
+        for column in columns:
+            field = _quoted(column)
+            sample = 'NULL'
+            if (name, column) == ('image_embeddings', 'vector'):
+                sample = f'substr({field}, 1, {4 * VECTOR_SAMPLE_SIZE})'
+            values.append(f"CASE typeof({field}) WHEN 'blob' THEN {sample} "
+                          f"WHEN 'text' THEN substr({field}, 1, {CELL_TEXT_LIMIT + 1}) ELSE {field} END")
+            sizes.append(f"CASE WHEN typeof({field}) = 'blob' THEN length({field}) END")
+        total = db.execute(f'SELECT count(*) FROM main.{source}').fetchone()[0]
+        if offset >= total:
+            offset = (total - 1) // limit * limit if total else 0
+        cells = ', '.join(values + sizes)
+        records = db.execute(f'SELECT {cells} FROM main.{source} ORDER BY {order} LIMIT ? OFFSET ?', (limit, offset))
+        rows = [[_cell_preview(value, size) for value, size in zip(row[:len(columns)], row[len(columns):])]
+                for row in records]
+    return {'table': name, 'columns': columns, 'rows': rows, 'total': total, 'limit': limit, 'offset': offset}
 
 
 def initialize(path):

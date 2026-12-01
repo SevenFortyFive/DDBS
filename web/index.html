@@ -316,16 +316,36 @@
 
           <section class="panel route-panel">
             <div class="section-heading">
-              <div><p class="eyebrow">SCHEMA</p><h2>局部数据库</h2></div>
+              <div><p class="eyebrow">SCHEMA</p><h2>节点数据库</h2></div>
             </div>
             <div class="field-grid schema-selectors">
-              <label class="field">存储节点 <select id="schema-node" disabled></select></label>
-              <label class="field">局部关系 <select id="schema-table" disabled></select></label>
+              <label class="field">数据库节点 <select id="schema-node" disabled></select></label>
+              <label class="field">数据表 <select id="schema-table" disabled></select></label>
             </div>
             <p id="schema-status" class="form-status" role="status"></p>
             <div id="schema-relations" hidden>
-              <div id="schema-columns" class="table-wrap"></div>
-              <div id="schema-foreign-keys" class="table-wrap"></div>
+              <section class="table-data" aria-labelledby="schema-rows-title">
+                <div class="section-heading">
+                  <h3 id="schema-rows-title">表数据</h3>
+                  <button id="refresh-table-rows" type="button" class="button secondary">
+                    <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新数据
+                  </button>
+                </div>
+                <p id="schema-rows-status" class="form-status" role="status"></p>
+                <div id="schema-rows" class="table-wrap" tabindex="0" aria-label="当前表的记录" hidden></div>
+                <div id="schema-rows-pagination" class="pagination" hidden>
+                  <span id="schema-rows-page" class="subtle"></span>
+                  <div class="pagination-actions">
+                    <button id="previous-table-rows" type="button" class="button secondary" disabled>上一页</button>
+                    <button id="next-table-rows" type="button" class="button secondary" disabled>下一页</button>
+                  </div>
+                </div>
+              </section>
+              <details class="schema-details">
+                <summary>字段与外键</summary>
+                <div id="schema-columns" class="table-wrap"></div>
+                <div id="schema-foreign-keys" class="table-wrap"></div>
+              </details>
               <details class="schema-details">
                 <summary>物理存储与索引</summary>
                 <div id="schema-settings" class="table-wrap"></div>

@@ -35,6 +35,8 @@ class NodeClient:
 
     def _request(self, node, method, path, body=None, *, raw=False, delay_ms=None, **options):
         """Send one request and turn transport failures into an actionable ``503``."""
+        if node not in self._addresses:
+            raise Problem(404, f'未登记节点 {node}')
         if delay_ms is None:
             delay_ms = self._delay_for(node)
         if delay_ms:
@@ -140,12 +142,14 @@ class NodeClient:
     # -- health -------------------------------------------------------------
 
     def schema(self, node):
-        if node not in self._addresses:
-            raise Problem(404, f'未登记节点 {node}')
         schema = self._request(node, 'GET', '/internal/schema')
         if schema.get('node') != node:
             raise Problem(503, f'节点地址返回编号 {schema.get("node")}，预期为 {node}')
         return schema
+
+    def table_rows(self, node, name, limit, offset):
+        params = urlencode({'table': name, 'limit': limit, 'offset': offset})
+        return self._request(node, 'GET', f'/internal/rows?{params}')
 
     def _status(self, node):
         """Read one node's statistics, reporting the reason when it is offline."""

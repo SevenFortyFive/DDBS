@@ -40,6 +40,8 @@ flowchart TB
 
 「数据库设计」页显示各节点的在线状态、图片数、原图大小和 SQLite 页占用。分片分配表显示逐分片的图片数和原图字节数。在线空分片显示 0，离线数据量显示「—」。查询轨迹随管理员请求返回。
 
+「节点数据库」可选择协调目录库或任一存储节点。表结构和表数据来自所选 SQLite 文件。管理员按主键顺序分页浏览实际行。每页在一次只读快照内读取总行数及数据列。图片 BLOB 显示字节数，可通过已有图片接口打开，向量额外显示前六个分量，超过 1000 个字符的文本以摘要显示。
+
 协调节点位于站点 1。目录库保存存储节点的站点，初始值为节点编号。`--node-sites` 可覆盖并保存该配置。`launch` 和 `coordinator` 默认使用 40–120 毫秒的模拟跨站延迟。`--site-delay MIN_MS MAX_MS` 接受 0–500 毫秒，传入 `0 0` 可关闭。每次跨站请求在协调端等待一次抽样的附加时延，同站请求的附加时延为 0，本地 SQL 时间单独测量。同一次优化对照对每个节点共用一次抽样，只有访问该节点的执行计划才等待。
 
 所有内部请求携带目标节点编号，接收方在读写前校验。节点库通过 SQLite 的 `application_id` 持久化节点编号，已有编号与启动参数不符时拒绝启动。旧节点库首次启动时按指定的节点编号登记。每个库文件由单个服务进程打开，维护命令应用修复前也会获取这些文件的服务锁。
@@ -58,7 +60,8 @@ flowchart TB
 | `POST /api/images/import` | 管理员每批导入 1–20 张，逐张返回结果。`hybrid` 可传 `partitions` 指定目标分片数。 |
 | `PATCH /api/images/{id}`、`DELETE /api/images/{id}` | 管理员修改或删除记录。并发版本冲突返回 HTTP 409。 |
 | `GET /api/nodes` | 管理员读取实时 `nodes`（在线节点包含 `fragments` 库存）、`shards`（`id` 和 `node_id`）、`uncertain_shards`（路由待核对的分片）、`datasets`（`write_shards` 和 `query_shards`）、`global_schemas`、`fragmentation_rule`、`max_partitions`、策略、站点和模型选项。 |
-| `GET /api/nodes/{id}/schema` | 管理员读取选定节点实际的 SQLite 模式、物理设置和索引。 |
+| `GET /api/nodes/{id}/schema`、`GET /api/catalog/schema` | 管理员读取所选存储节点或协调目录库的实际 SQLite 模式、物理设置和索引。 |
+| `GET /api/nodes/{id}/rows`、`GET /api/catalog/rows` | 管理员按 `table`、`limit`（默认 10，最大 50）和 `offset` 只读分页，返回列名、行、总数和实际分页位置。 |
 | `POST /api/demo`、`POST /api/demo/photos`、`GET /api/demo/photos` | 管理员导入合成或实拍数据，所有用户可读取实拍案例清单。 |
 
 管理员会话使用 `HttpOnly` Cookie。独立运行协调和存储进程时，需设置相同的 `VECTOR_DB_INTERNAL_TOKEN`（至少 32 位，由随机字母、数字、下划线或连字符组成）。`launch` 自动设置。

@@ -1221,7 +1221,16 @@ input[type="file"] { width: 100%; color: var(--muted); font-size: 12px; }
 .schema-details .table-wrap { margin-top: 9px; }
 #schema-relations { display: grid; gap: 10px; margin-top: 11px; }
 #schema-relations .table-wrap { margin-top: 0; }
+#schema-relations .schema-details .table-wrap { margin-top: 9px; }
 #schema-status { margin-top: 9px; }
+.table-data h3 { font-size: 15px; }
+.table-data .section-heading { align-items: center; }
+.table-data .form-status { margin: 8px 0; }
+.table-data .pagination { margin-top: 10px; padding-top: 9px; }
+.table-data td { vertical-align: top; }
+.table-cell-text { display: block; max-width: 20rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.table-data-note { display: block; margin-top: 4px; font-size: 10.5px; }
+.table-data a { color: var(--accent); text-decoration: underline; }
 
 /* --- Tables --------------------------------------------------------------- */
 

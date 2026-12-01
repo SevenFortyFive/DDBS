@@ -412,6 +412,61 @@ class ClusterTests(TestCase):
         self.nodes.pop('http://node-2')
         self.expect_status(503, 'GET', path)
 
+    def test_admin_can_page_through_actual_node_rows(self):
+        path = '/api/nodes/1/rows?table=images&limit=1'
+        with self.assertRaises(Problem) as denied:
+            request(self.app, 'GET', path)
+        self.assertEqual(denied.exception.status, 403)
+
+        raw = jpeg()
+        photos = sorted(self.ingest(raw)['record']['id'] for _ in range(3))
+        other = self.ingest(raw, dataset='Other')['record']
+        for offset, image_id in enumerate(photos):
+            page = self.call('GET', f'{path}&offset={offset}')
+            self.assertEqual((page['offset'], page['total'], page['limit']), (offset, 3, 1))
+            self.assertEqual(page['rows'][0][page['columns'].index('id')], image_id)
+        self.assertEqual(self.call('GET', f'{path}&offset=20')['offset'], 2)
+        node_two = self.call('GET', '/api/nodes/2/rows?table=images')
+        self.assertEqual(node_two['total'], 1)
+        self.assertEqual(node_two['rows'][0][node_two['columns'].index('id')], other['id'])
+        empty = self.call('GET', '/api/nodes/3/rows?table=images')
+        self.assertEqual((empty['total'], empty['rows']), (0, []))
+        self.assertIn('id', empty['columns'])
+
+        file_page = self.call('GET', '/api/nodes/1/rows?table=image_files&limit=1')
+        file_row = dict(zip(file_page['columns'], file_page['rows'][0]))
+        self.assertEqual(file_row['content'], {'bytes': len(raw)})
+        self.assertGreater(file_row['thumbnail']['bytes'], 0)
+        vector_page = self.call('GET', '/api/nodes/1/rows?table=image_embeddings')
+        model_index = vector_page['columns'].index('model')
+        row = next(row for row in vector_page['rows'] if row[model_index] == MODEL)
+        embedding = dict(zip(vector_page['columns'], row))
+        detail = self.call('GET', f'/api/images/{embedding["image_id"]}')
+        self.assertEqual(embedding['vector'],
+                         {'bytes': 4 * detail['dimension'], 'sample': detail['embedding'][:6]})
+
+        self.expect_status(400, 'GET', '/api/nodes/1/rows?table=images&limit=51')
+        self.expect_status(400, 'GET', '/api/nodes/1/rows?table=images&offset=-1')
+        self.expect_status(404, 'GET', '/api/nodes/1/rows?table=sqlite_schema')
+        self.expect_status(404, 'GET', '/api/nodes/1/rows?' + urlencode({'table': 'images" JOIN image_files'}))
+        self.expect_status(404, 'GET', '/api/nodes/4/rows?table=images')
+        self.nodes.pop('http://node-1')
+        self.expect_status(503, 'GET', path)
+
+    def test_admin_can_read_coordinator_schema_and_rows(self):
+        row = self.ingest(jpeg())['record']
+        path = '/api/catalog/rows?table=fragments'
+        with self.assertRaises(Problem) as denied:
+            request(self.app, 'GET', path)
+        self.assertEqual(denied.exception.status, 403)
+        schema = self.call('GET', '/api/catalog/schema')
+        self.assertEqual(schema['database'], 'catalog.sqlite')
+        self.assertIn('fragments', {table['name'] for table in schema['tables']})
+        page = self.call('GET', path)
+        self.assertEqual(page['total'], 1)
+        fragment = dict(zip(page['columns'], page['rows'][0]))
+        self.assertEqual((fragment['id'], fragment['node_id']), (row['shard'], row['node']))
+
     def ingest(self, raw, dataset='Photos', token=None, capture=None, partitions=1):
         file = {'filename': ' photo.jpg ', 'image': base64.b64encode(raw).decode()}
         if token is not None:

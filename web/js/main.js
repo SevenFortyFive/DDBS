@@ -7,7 +7,7 @@
 
 import { api } from './api.js';
 import { addCaptureFilters } from './capture.js';
-import { refreshNodeSchema, renderLocalRelation } from './cluster-catalog.js';
+import { changeTablePage, refreshNodeSchema, renderLocalRelation } from './cluster-catalog.js';
 import { refreshSamples, refreshStatus } from './cluster.js';
 import { $, $$, formStatus, hideNotice, notice, paramsOf } from './dom.js';
 import { on } from './events.js';
@@ -206,6 +206,9 @@ function bindDialogsAndNav() {
   });
   $('#schema-node').addEventListener('change', refreshNodeSchema);
   $('#schema-table').addEventListener('change', renderLocalRelation);
+  $('#refresh-table-rows').addEventListener('click', () => changeTablePage(0));
+  $('#previous-table-rows').addEventListener('click', () => changeTablePage(-1));
+  $('#next-table-rows').addEventListener('click', () => changeTablePage(1));
   $('#import-form').addEventListener('submit', importImages);
   $('#import-form').elements.files.addEventListener('change', updateImportSummary);
   $('#demo-button').addEventListener('click', importSynthetic);
