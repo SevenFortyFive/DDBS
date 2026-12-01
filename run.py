@@ -267,8 +267,8 @@ def main():
     for command in (local, gateway):
         command.add_argument('--node-sites', type=lambda value: tuple(map(int, value.split(','))), metavar='1,2,3',
                              help='各节点的逻辑站点编号，默认与节点编号相同；协调节点在站点 1')
-        command.add_argument('--site-delay', nargs=2, type=int, default=(0, 0), metavar=('MIN_MS', 'MAX_MS'),
-                             help='每次跨站请求附加的随机往返延迟范围（毫秒），默认关闭')
+        command.add_argument('--site-delay', nargs=2, type=int, default=(40, 120), metavar=('MIN_MS', 'MAX_MS'),
+                             help='每次跨站请求的模拟往返延迟，默认 40–120 毫秒，设为 0 0 可关闭')
 
     neural = commands.add_parser('index-resnet', help='为本地存储节点补算 ResNet-18 向量')
     neural.add_argument('--data-dir', type=Path, default=ROOT / '.data' / 'hybrid')
