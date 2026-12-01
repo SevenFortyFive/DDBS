@@ -13,6 +13,7 @@ export const state = {
   next: '',
   filters: {},
   library: null,
+  total: 0,
   photoCases: null,
   query: null,
   preview: null,

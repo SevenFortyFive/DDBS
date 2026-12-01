@@ -9,7 +9,7 @@
 
 ## 启动
 
-Windows 可以运行 `.\start.cmd --seed`。脚本会准备 `database-hw` 环境并打开 [本机页面](http://127.0.0.1:8760/)。停止集群可在启动窗口按 Ctrl+C，或运行同目录的 `stop.cmd`。
+Windows 可以运行 `.\start.cmd --seed-photos --seed` 导入实拍案例和合成示例。脚本会准备 `database-hw` 环境并打开 [本机页面](http://127.0.0.1:8760/)。停止集群可在启动窗口按 Ctrl+C，或运行同目录的 `stop.cmd`。
 
 也可以在 Conda Prompt 中手动启动。
 
@@ -17,7 +17,7 @@ Windows 可以运行 `.\start.cmd --seed`。脚本会准备 `database-hw` 环境
 conda create --name database-hw --override-channels --channel conda-forge python=3.11 pip
 conda activate database-hw
 python -m pip install -r requirements.txt
-python run.py launch --seed
+python run.py launch --seed-photos --seed
 ```
 
 管理员密码显示在启动窗口。也可在启动前设置 `VECTOR_DB_ADMIN_PASSWORD`。默认混合策略使用 `.data/hybrid/`。独立演示可传 `--data-dir`，已有目录继续沿用原策略和分片映射。
@@ -31,7 +31,7 @@ python run.py launch --seed
 3. 在「以图搜图」选择一张图库图，将数据集设为 `Flowers`，勾选「对比优化计划」并检索。页面比较全节点广播、水平裁剪、水平裁剪加垂直投影的访问节点数、评分条数、回传量和 Top-K 一致性。
 4. 将数据集改为 `General`，观察多个分片的查询归并。也可以在详情中选择「用此向量检索」，使用相同的查询优化路径。
 
-默认示例中，`Flowers` 和 `Coast` 各有 12 张图片，各用一个分片。`General` 有 60 张图片，分布在三个分片。重现对照时请保持节点在线及数据稳定。管理员也可导入自己的图片首次设定分片数，后续沿用分配。
+合成示例共 18 张。`Flowers` 和 `Coast` 各有 3 张图片，各用一个分片。`General` 有 12 张图片，分布在三个分片。重现对照时请保持节点在线及数据稳定。管理员也可导入自己的图片首次设定分片数，后续沿用分配。
 
 ### 模拟多个站点
 
@@ -51,7 +51,7 @@ python run.py launch --seed
 
 ## 其他运行选项
 
-- `--seed-photos` 导入 84 张实拍参考图，网页另提供 6 张库外查询图。实拍案例可以离线演示。[图片来源与许可](demo_photos/manifest.json)
+- `--seed-photos` 导入 132 张 Wikimedia Commons 实拍参考图，网页另提供 6 张查询图。实拍案例可以离线演示。[图片来源与许可](demo_photos/manifest.json)
 - `--strategy dataset` 为每个数据集创建一个写入分片。`--strategy hash` 按记录键分布到固定分片，数据集查询广播至各节点。默认 `hybrid` 支持按数据集选分片后在其中哈希。
 - 运行 `.\start.cmd --resnet` 可启用 512 维 ResNet-18 向量。手动启动需要 `requirements-resnet.txt` 和 `python run.py launch --resnet`。启用时会补算已有图库中缺少的向量。
 

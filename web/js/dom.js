@@ -43,19 +43,67 @@ export function tagValues(value) {
 
 /** Set the text and error state of a status paragraph. */
 export function formStatus(element, message = '', error = false) {
+  if (!element) return;
   element.textContent = message;
   element.classList.toggle('error', error);
 }
 
+export function emptyResult(title, text, action = '') {
+  return `<div class="empty"><div class="empty-art" aria-hidden="true">
+      <span class="empty-ring"></span>
+      <svg class="icon"><use href="#i-search"></use></svg>
+    </div><h3>${esc(title)}</h3><p>${esc(text)}</p>${action}</div>`;
+}
+
+/** Loading placeholder for result grids. */
+export function resultSkeleton(count = 8) {
+  return `<div class="skeleton-grid" aria-hidden="true">${Array.from({ length: count }, () => `
+    <div class="skeleton-card"><div class="skeleton-image"></div>
+      <div class="skeleton-lines"><div class="skeleton-line"></div>
+        <div class="skeleton-line short"></div><div class="skeleton-line tiny"></div></div>
+    </div>`).join('')}</div>`;
+}
+
 let noticeTimer;
-/** Show a transient message in the fixed bottom-right toast. */
+/** Show a transient message in the fixed toast. */
 export function notice(message, error = false) {
   const element = $('#notice');
+  const text = $('#notice-text');
+  if (!element || !text) return;
   clearTimeout(noticeTimer);
-  element.textContent = message;
+  text.textContent = message;
   element.classList.toggle('error', error);
+  element.setAttribute('role', error ? 'alert' : 'status');
   element.hidden = false;
-  noticeTimer = setTimeout(() => { element.hidden = true; }, 4600);
+  noticeTimer = setTimeout(() => { element.hidden = true; }, 5200);
+}
+
+export function hideNotice() {
+  clearTimeout(noticeTimer);
+  const element = $('#notice');
+  if (element) element.hidden = true;
+}
+
+/**
+ * Ask for confirmation with the in-page dialog.
+ * Resolves false when the dialog is dismissed with Escape.
+ */
+export function confirmAction({ title, message, confirmLabel = '确认', danger = true }) {
+  const dialog = $('#confirm-dialog');
+  if (!dialog || typeof dialog.showModal !== 'function') {
+    return Promise.resolve(window.confirm(message));
+  }
+  $('#confirm-title').textContent = title;
+  $('#confirm-message').textContent = message;
+  const ok = $('#confirm-ok');
+  ok.textContent = confirmLabel;
+  ok.className = `button ${danger ? 'danger' : 'primary'}`;
+  if (dialog.open) dialog.close();
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });
+  });
 }
 
 /** Render a table; `rows` are already-escaped `<tr>` strings. */
@@ -65,11 +113,6 @@ export function table(headers, rows, empty) {
     ? rows.join('')
     : `<tr><td colspan="${headers.length}" class="table-empty">${esc(empty)}</td></tr>`;
   return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
-}
-
-/** Render the empty state used by the search result panel. */
-export function emptyResult(title, text) {
-  return `<div class="empty"><div class="empty-icon" aria-hidden="true"><i class="icon icon-search"></i></div><h3>${esc(title)}</h3><p>${esc(text)}</p></div>`;
 }
 
 export function imageFileError(file) {

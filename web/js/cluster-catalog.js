@@ -18,7 +18,8 @@ export function renderCatalog({ global_schemas, shards }) {
   $('#global-schemas').innerHTML = table(['全局关系', '主键', '属性', '关系说明'], schemas, '暂无全局关系。');
 
   const rows = shards.map(({ id, node_id }) =>
-    `<tr><th scope="row">${shardLabel(id)}</th><td>节点 ${pretty(node_id)}</td></tr>`);
+    `<tr><th scope="row"><span class="chip shard">${shardLabel(id)}</span></th>
+      <td><span class="chip node">节点 ${pretty(node_id)}</span></td></tr>`);
   $('#fragment-allocations').innerHTML = table(['逻辑分片', '存储节点'], rows, '暂无已分配的逻辑分片。');
 }
 

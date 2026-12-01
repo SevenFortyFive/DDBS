@@ -7,16 +7,38 @@
 
 import { api } from './api.js';
 import { captureEditor, collectCaptureChanges } from './capture.js';
-import { $, $$, emptyResult, esc, formStatus, imageData, notice, paramsOf, pretty, tagValues } from './dom.js';
+import {
+  $, $$, confirmAction, emptyResult, esc, formStatus, imageData, notice, paramsOf, pretty, table, tagValues,
+} from './dom.js';
 import { emit } from './events.js';
 import { CAPTURE_FIELDS, CAPTURE_SOURCE_NAMES, shardLabel } from './labels.js';
 import { state } from './state.js';
 
 let detailRequest = 0;
 
+const FILTER_LABELS = {
+  name_contains: '文件名', dataset: '数据集', category: '类别', tags: '标签',
+  mime: '格式', orientation: '方向',
+  camera_make: '相机品牌', camera_model: '相机型号',
+  lens_make: '镜头品牌', lens_model: '镜头型号',
+  captured_from: '拍摄起日', captured_to: '拍摄止日', capture_source: '信息来源',
+  iso_min: 'ISO ≥', iso_max: 'ISO ≤',
+  f_number_min: '光圈 ≥', f_number_max: '光圈 ≤',
+  focal_length_mm_min: '焦距 ≥', focal_length_mm_max: '焦距 ≤',
+  exposure_seconds_min: '曝光 ≥', exposure_seconds_max: '曝光 ≤',
+  exposure_bias_ev_min: '曝光补偿 ≥', exposure_bias_ev_max: '曝光补偿 ≤',
+};
+
+const FILTER_VALUES = {
+  mime: { 'image/jpeg': 'JPEG', 'image/png': 'PNG', 'image/webp': 'WebP' },
+  orientation: { landscape: '横图', portrait: '竖图', square: '方图' },
+  capture_source: { exif: 'EXIF', manual: '手动维护', none: '无拍摄信息' },
+};
+
 export async function renderRecords() {
   const request = ++state.listRequest;
-  const defaultLimit = $('#filter-form').elements.limit.options[0].value;
+  const form = $('#filter-form');
+  const defaultLimit = form?.elements.limit?.options?.[0]?.value || '10';
   const params = new URLSearchParams({
     limit: defaultLimit, ...state.filters, projection: 'card', after: state.cursors[state.pageIndex],
   });
@@ -25,6 +47,7 @@ export async function renderRecords() {
   $('#previous-page').disabled = true;
   $('#next-page').disabled = true;
   $('#page-info').textContent = '正在读取图片记录…';
+  $('#records-summary').textContent = '';
   content.setAttribute('aria-busy', 'true');
   content.innerHTML = '<div class="loading">正在加载图库…</div>';
   try {
@@ -33,8 +56,8 @@ export async function renderRecords() {
     state.next = next;
     renderGallery(content, records);
     const locationCount = trace ? ` · 访问 ${trace.targeted_nodes.length} 个节点` : '';
-    $('#page-info').textContent =
-      `第 ${state.pageIndex + 1} 页 · 本页 ${records.length} / 共 ${pretty(total)} 条${locationCount}`;
+    $('#records-summary').textContent = `共 ${pretty(total)} 条记录${locationCount}`;
+    $('#page-info').textContent = `第 ${state.pageIndex + 1} 页 · 本页 ${records.length} 条`;
   } catch (error) {
     if (request !== state.listRequest) return;
     content.innerHTML = emptyResult('图库加载失败', error.message);
@@ -51,7 +74,7 @@ export async function renderRecords() {
 function renderGallery(content, records) {
   if (!records.length) {
     content.innerHTML = emptyResult('没有符合条件的图片', state.isAdmin
-      ? '可清除筛选条件，或导入图片。' : '可清除筛选条件后查看图库。');
+      ? '可清除筛选条件，或导入新的图片。' : '可清除筛选条件后查看图库。');
     return;
   }
   content.innerHTML = `<div class="result-grid gallery-grid">${records.map((record) => `
@@ -72,12 +95,45 @@ export function resetRecords() {
 /** Apply the current filter form and reload from the first page. */
 export function applyFilters(form) {
   state.filters = paramsOf(form);
+  renderActiveFilters();
   return resetRecords();
 }
 
 /** Drop every filter and reload from the first page. */
 export function clearFilters() {
   state.filters = {};
+  const form = $('#filter-form');
+  if (form) form.reset();
+  renderActiveFilters();
+  return resetRecords();
+}
+
+function renderActiveFilters() {
+  const container = $('#active-filters');
+  if (!container) return;
+  const entries = Object.entries(state.filters).filter(([key]) => key !== 'limit');
+  container.hidden = entries.length === 0;
+  if (!entries.length) {
+    container.innerHTML = '';
+    return;
+  }
+  container.innerHTML = `<span>已筛选</span>${entries.map(([key, value]) => {
+    const label = FILTER_LABELS[key] || key;
+    const shown = (FILTER_VALUES[key]?.[value] || value)
+      .replace(/\s+/g, ' ')
+      .slice(0, 22);
+    return `<span class="filter-chip">${esc(label)}：${esc(shown)}
+      <button type="button" data-filter-key="${esc(key)}" aria-label="移除筛选 ${esc(label)}">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button></span>`;
+  }).join('')}`;
+}
+
+/** Remove one active filter and reload the first page. */
+export function removeFilter(key) {
+  delete state.filters[key];
+  $$(`#filter-form [name="${key}"]`).forEach((input) => { input.value = ''; });
+  renderActiveFilters();
   return resetRecords();
 }
 
@@ -98,7 +154,7 @@ export async function showRecord(id) {
   const request = ++detailRequest;
   const dialog = $('#record-dialog');
   const container = $('#record-detail');
-  container.innerHTML = `${detailHeading()}<div class="loading" role="status">正在读取图片详情…</div>`;
+  container.innerHTML = `${detailHeading()}<div class="dialog-scroll"><div class="loading">正在读取图片详情…</div></div>`;
   if (!dialog.open) dialog.showModal();
   try {
     const model = $('#search-model').value || state.library?.model;
@@ -111,58 +167,80 @@ export async function showRecord(id) {
     if (restoreFocus) $('button[data-close]', container).focus();
   } catch (error) {
     if (request !== detailRequest || !dialog.open) return;
-    container.innerHTML = `${detailHeading()}<p class="form-status error" role="status">${esc(error.message)}</p>`;
+    container.innerHTML = `${detailHeading()}<div class="dialog-scroll">
+      <p class="form-status error" role="status">${esc(error.message)}</p></div>`;
     $('button[data-close]', container).focus();
   }
 }
 
 function detailHeading() {
-  return `<div class="section-heading"><h2>图片详情</h2>
-    <button type="button" class="close" data-close aria-label="关闭">×</button></div>`;
+  return `<header class="dialog-head"><div><p class="eyebrow">RECORD</p>
+    <h2 id="record-dialog-title">图片详情</h2></div>
+    <button type="button" class="close" data-close aria-label="关闭">
+      <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></header>`;
+}
+
+function tagList(tags) {
+  const list = (tags || []).filter(Boolean);
+  if (!list.length) return '—';
+  return `<span class="tag-list">${list.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</span>`;
 }
 
 function detailMarkup(record) {
   const admin = state.isAdmin && Object.hasOwn(record, 'history');
   const dimensions = record.width && record.height ? ` · ${record.width} × ${record.height} px` : '';
+  const size = record.size ? `${(record.size / 1024).toFixed(1)} KiB` : '—';
   return `${detailHeading()}
-    <div class="record-preview">
-      <a href="${esc(record.path)}" target="_blank" rel="noopener" aria-label="打开原图">
-        <img src="${esc(record.thumbnail_path)}" alt="${esc(record.filename)}"></a>
-      <dl>
-        <div><dt>文件名</dt><dd>${esc(record.filename)}</dd></div>
-        <div><dt>图片编号</dt><dd class="selectable">${esc(record.id)}</dd></div>
-        <div><dt>文件</dt><dd>${esc(record.mime)}${dimensions} · ${(record.size / 1024).toFixed(1)} KiB</dd></div>
-        ${admin ? `<div><dt>存储路径</dt><dd>节点 ${record.node} · ${esc(record.database)} · ${shardLabel(record.shard)}</dd></div>
-        <div><dt>SHA-256</dt><dd class="selectable">${esc(record.sha256)}</dd></div>
-        <div><dt>更新时间</dt><dd>${esc(new Date(record.updated_at).toLocaleString('zh-CN'))}</dd></div>` : `
-        <div><dt>数据集 / 类别</dt><dd>${esc(record.dataset)} / ${esc(record.category)}</dd></div>
-        <div><dt>标签</dt><dd>${esc(record.tags.join('、') || '—')}</dd></div>`}
-      </dl>
-    </div>
-    <div class="record-query-actions">
-      <button type="button" class="button secondary" data-record-query="image">用此图片检索</button>
-      <button type="button" class="button secondary" data-record-query="vector" ${record.embedding?.length ? '' : 'disabled'}>用此向量检索</button>
-    </div>
-    ${sampleCredit(record.example)}
-    ${admin ? editMarkup(record) : captureDetails(record.capture)}`;
+    <div class="dialog-scroll">
+      <div class="record-preview">
+        <a class="record-media" href="${esc(record.path)}" target="_blank" rel="noopener" aria-label="在新窗口打开原图">
+          <img src="${esc(record.thumbnail_path)}" alt="${esc(record.filename)}">
+          <span class="media-open">打开原图<svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></span>
+        </a>
+        <div class="record-info">
+          <p class="record-sub">${esc(record.dataset)} · ${esc(record.category)}</p>
+          <h3 class="record-title">${esc(record.filename)}</h3>
+          <div class="record-id">
+            <span class="selectable" title="${esc(record.id)}">${esc(record.id)}</span>
+            <button type="button" class="icon-button" data-copy="${esc(record.id)}" aria-label="复制图片编号">
+              <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+            </button>
+          </div>
+          <dl class="meta-grid">
+            <div><dt>文件</dt><dd>${esc(record.mime)}${dimensions}</dd></div>
+            <div><dt>大小</dt><dd>${esc(size)}</dd></div>
+            <div><dt>标签</dt><dd>${tagList(record.tags)}</dd></div>
+            ${admin ? `<div><dt>存储位置</dt><dd>节点 ${esc(record.node)} · ${esc(shardLabel(record.shard))}</dd></div>
+            <div><dt>数据库</dt><dd>${esc(record.database)}</dd></div>
+            <div><dt>更新时间</dt><dd>${esc(new Date(record.updated_at).toLocaleString('zh-CN'))}</dd></div>` : ''}
+          </dl>
+          <div class="record-query-actions">
+            <button type="button" class="button secondary" data-record-query="image">用此图片检索</button>
+            <button type="button" class="button secondary" data-record-query="vector" ${record.embedding?.length ? '' : 'disabled'}>用此向量检索</button>
+          </div>
+        </div>
+      </div>
+      ${sampleCredit(record.example)}
+      ${admin ? editMarkup(record) : captureDetails(record.capture)}
+    </div>`;
 }
 
-function captureDetails(capture) {
+function captureDetails(capture = {}) {
   const fields = CAPTURE_FIELDS.filter(([key]) => capture[key] != null).map(([key, label]) =>
     `<div><dt>${esc(label)}</dt><dd>${esc(capture[key])}</dd></div>`).join('');
-  return `<section class="record-capture" aria-label="拍摄信息"><h3>拍摄信息</h3>
-    <p class="subtle">${esc(CAPTURE_SOURCE_NAMES[capture.source])}</p>
+  return `<section class="record-section" aria-label="拍摄信息"><h3>拍摄信息</h3>
+    <p class="subtle">${esc(CAPTURE_SOURCE_NAMES[capture.source] || '暂无拍摄信息')}</p>
     ${fields ? `<dl class="capture-grid">${fields}</dl>` : ''}</section>`;
 }
 
 function editMarkup(record) {
   return `<form id="edit-form">
-      <label class="field">文件名 <input name="filename" required maxlength="160" value="${esc(record.filename)}"></label>
       <div class="field-grid">
         <label class="field">数据集 <input name="dataset" list="record-datasets" value="${esc(record.dataset)}" required maxlength="80"></label>
-        <datalist id="record-datasets"></datalist>
         <label class="field">类别 <input name="category" required maxlength="80" value="${esc(record.category)}"></label>
       </div>
+      <datalist id="record-datasets"></datalist>
+      <label class="field">文件名 <input name="filename" required maxlength="160" value="${esc(record.filename)}"></label>
       <label class="field">标签 <input name="tags" maxlength="1024" value="${esc(record.tags?.join(', '))}" placeholder="用中英文逗号分隔"></label>
       <label class="field">替换图片 <input type="file" name="replacement" accept="image/jpeg,image/png,image/webp"></label>
       ${captureEditor(record.capture)}
@@ -189,6 +267,7 @@ function revisionMarkup(history) {
   return `<details class="embedding revision-history"><summary>最近 ${history.length} 条修订记录</summary>
     <div class="table-wrap">${table(['版本', '类型', '变更字段', '数据集 / 类别', '标签', '时间'], rows)}</div></details>`;
 }
+
 function sampleCredit(example) {
   if (!example) return '';
   if (example.kind === 'synthetic') {
@@ -272,7 +351,12 @@ async function saveRecord(form, record, captureBefore) {
 }
 
 async function removeRecord(record) {
-  if (!confirm(`删除「${record.filename}」？`)) return;
+  const confirmed = await confirmAction({
+    title: '删除这条记录？',
+    message: `「${record.filename}」及其原图、向量和拍摄信息会从所属存储节点删除，且无法恢复。`,
+    confirmLabel: '删除记录',
+  });
+  if (!confirmed) return;
   try {
     await api(`/api/images/${encodeURIComponent(record.id)}?expected_revision=${record.revision}`, 'DELETE');
     $('#record-dialog').close();

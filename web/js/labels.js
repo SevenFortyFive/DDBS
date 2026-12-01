@@ -10,6 +10,13 @@ export const PAGES = {
 
 export const ADMIN_RECORDS_PAGE = ['图片管理', '导入图片、维护元数据和向量，并查看记录修订。'];
 
+export const PAGE_EYEBROWS = {
+  search: 'SEARCH · DISTRIBUTED IMAGE VECTOR DB',
+  records: 'LIBRARY · DISTRIBUTED IMAGE VECTOR DB',
+  adminRecords: 'MANAGE · DISTRIBUTED IMAGE VECTOR DB',
+  nodes: 'CLUSTER · DISTRIBUTED IMAGE VECTOR DB',
+};
+
 export const STRATEGY_NAMES = {
   hybrid: '数据集分片 + 局部哈希',
   hash: '图片编号哈希',

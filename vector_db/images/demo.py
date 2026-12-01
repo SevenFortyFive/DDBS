@@ -19,7 +19,9 @@ from uuid import NAMESPACE_URL, uuid5
 from PIL import Image, ImageDraw
 
 
-DATASETS = (('Flowers', 1, 12), ('Coast', 1, 12), ('General', 3, 60))
+# Dataset name, partition count, seed count, and original seed count.
+# The original range still identifies examples in older database directories.
+DATASETS = (('Flowers', 1, 3, 12), ('Coast', 1, 3, 12), ('General', 3, 12, 60))
 THEMES = ('花卉', '海岸', '城市')
 PHOTO_DIR = Path(__file__).resolve().parents[2] / 'demo_photos'
 
@@ -108,7 +110,8 @@ def photo_files(manifest):
 def _examples():
     examples = {record_key(dataset, synthetic_token(dataset, index)):
                 {'kind': 'synthetic', 'dataset': dataset}
-                for dataset, _, count in DATASETS for index in range(count)}
+                for dataset, _, count, original_count in DATASETS
+                for index in range(max(count, original_count))}
     try:
         manifest = photo_manifest()
     except FileNotFoundError:

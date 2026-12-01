@@ -118,7 +118,8 @@ class Coordinator:
             manifest = photo_manifest()
             datasets = [(manifest['dataset'], 3, photo_files(manifest))]
         else:
-            datasets = [(name, partitions, dataset_files(name, count)) for name, partitions, count in DATASETS]
+            datasets = [(name, partitions, dataset_files(name, count))
+                        for name, partitions, count, _ in DATASETS]
 
         inserted, existing = 0, 0
         for dataset, partitions, files in datasets:

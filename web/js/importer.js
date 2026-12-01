@@ -6,7 +6,7 @@
  */
 
 import { api } from './api.js';
-import { $, $$, esc, formStatus, imageData, notice, paramsOf, tagValues } from './dom.js';
+import { $, $$, bytes, esc, formStatus, imageData, notice, paramsOf, tagValues } from './dom.js';
 import { emit } from './events.js';
 import { useQuery } from './search.js';
 import { state } from './state.js';
@@ -26,8 +26,8 @@ export async function loadPhotoCases() {
 
     $('#case-grid').innerHTML = categories.map(({ category, query }) => `
       <button type="button" class="case-card" data-source="/demo/photos/${esc(query.filename)}"
-        data-name="${esc(query.name)}" aria-pressed="false">
-        <img src="/demo/photos/${esc(query.filename)}" alt="">
+        data-name="${esc(query.name)}" title="${esc(query.name)}" aria-pressed="false">
+        <img src="/demo/photos/${esc(query.filename)}" alt="" loading="lazy">
         <span class="case-caption"><strong>${esc(category)}</strong><small>${esc(query.name)}</small></span>
       </button>`).join('');
 
@@ -61,7 +61,7 @@ export function selectPhotoCase(event) {
   }
 }
 
-/** Import the 84 reference photos of the bundled case library. */
+/** Import the reference photos of the bundled case library. */
 export async function importPhotoCases(event) {
   const button = event.currentTarget;
   const status = $('#photo-import-status');
@@ -86,8 +86,11 @@ export async function importPhotoCases(event) {
 /** Import the reproducible synthetic images used by the sharding experiments. */
 export async function importSynthetic(event) {
   const button = event.currentTarget;
+  const label = $('.button-label', button);
+  const original = label ? label.textContent : '';
   button.disabled = true;
-  button.textContent = '正在导入…';
+  button.setAttribute('aria-busy', 'true');
+  if (label) label.textContent = '正在导入…';
   try {
     const response = await api('/api/demo', 'POST', {});
     notice(`合成示例已就绪。新增 ${response.inserted} 张，已有 ${response.existing} 张。`);
@@ -96,8 +99,25 @@ export async function importSynthetic(event) {
     notice(error.message, true);
   } finally {
     button.disabled = false;
-    button.textContent = '导入合成示例';
+    button.removeAttribute('aria-busy');
+    if (label) label.textContent = original;
   }
+}
+
+/** Show the number and total size of the files selected in the import dialog. */
+export function updateImportSummary() {
+  const input = $('#import-form')?.elements.files;
+  const summary = $('#import-file-summary');
+  if (!input || !summary) return;
+  const files = [...input.files];
+  if (!files.length) {
+    summary.textContent = '';
+    summary.hidden = true;
+    return;
+  }
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  summary.innerHTML = `已选择 <strong>${files.length}</strong> 张图片 · 共 ${bytes(total)}`;
+  summary.hidden = false;
 }
 
 /** Submit the import dialog, reporting each failed file separately. */
@@ -108,6 +128,11 @@ export async function importImages(event) {
   const button = $('button[type="submit"]', form);
   if (button.disabled) return;
   const entries = [...form.elements.files.files];
+  if (!entries.length) {
+    formStatus(status, '请先选择至少一张图片。', true);
+    form.elements.files.focus();
+    return;
+  }
   const options = paramsOf(form);
   options.tags = tagValues(options.tags || '');
   const progress = $('#import-progress');
@@ -117,6 +142,7 @@ export async function importImages(event) {
   const errors = [];
 
   controls.forEach((control) => { control.disabled = true; });
+  button.setAttribute('aria-busy', 'true');
   progress.max = entries.length;
   progress.value = 0;
   progress.hidden = false;
@@ -152,7 +178,11 @@ export async function importImages(event) {
   progress.hidden = true;
   formStatus(status, `新增 ${inserted} 张，已有 ${existing} 张，失败 ${errors.length} 张。`
     + `${errors.length ? `\n${errors.join('\n')}` : ''}`, errors.length > 0);
-  if (!errors.length) form.elements.files.value = '';
+  if (!errors.length) {
+    form.elements.files.value = '';
+    updateImportSummary();
+  }
   controls.forEach((control) => { control.disabled = false; });
+  button.removeAttribute('aria-busy');
   await emit('data-changed');
 }

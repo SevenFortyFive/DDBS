@@ -240,7 +240,7 @@ def main():
     local.add_argument('--node-port', type=int, default=8761, help='首个存储节点端口，后续节点递增')
     local.add_argument('--data-dir', type=Path)
     local.add_argument('--strategy', choices=STRATEGIES, default='hybrid')
-    local.add_argument('--seed', action='store_true', help='导入 84 张可复现的演示图片')
+    local.add_argument('--seed', action='store_true', help='导入 18 张可复现的合成示例')
     local.add_argument('--seed-photos', action='store_true', help='导入 Wikimedia Commons 实拍案例')
     local.add_argument('--resnet', action='store_true', help='启用 ResNet-18 并补算已有图片的神经网络向量')
     local.add_argument('--open', action='store_true', help='集群就绪后打开网页')
