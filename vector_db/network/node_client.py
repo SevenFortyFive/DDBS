@@ -7,7 +7,8 @@ the browser error messages actionable.
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from time import perf_counter
+from random import randint
+from time import perf_counter, sleep
 from urllib.parse import urlencode
 
 from ..errors import Problem
@@ -19,8 +20,12 @@ RECORDS_PATH = '/internal/records'
 class NodeClient:
     """Send record operations and planned queries to the cluster's storage nodes."""
 
-    def __init__(self, addresses, send):
+    coordinator_site = 1
+
+    def __init__(self, addresses, send, *, sites=None, site_delay=(0, 0)):
         self._addresses = dict(enumerate(addresses, 1))
+        self._sites = dict(zip(self._addresses, sites if sites is not None else self._addresses, strict=True))
+        self.site_delay_ms = tuple(site_delay)
         self._send = send
         self._pool = ThreadPoolExecutor(max_workers=max(8, 4 * len(self._addresses)))
 
@@ -28,14 +33,27 @@ class NodeClient:
         """Stop the worker threads at coordinator shutdown."""
         self._pool.shutdown()
 
-    def _request(self, node, method, path, body=None, *, raw=False, **options):
+    def _request(self, node, method, path, body=None, *, raw=False, delay_ms=None, **options):
         """Send one request and turn transport failures into an actionable ``503``."""
+        if delay_ms is None:
+            delay_ms = self._delay_for(node)
+        if delay_ms:
+            sleep(delay_ms / 1000)
         try:
             return self._send(self._addresses[node], method, path, body, raw, **options)
         except Problem as error:
             if error.status >= 500:
                 raise Problem(503, f'节点 {node} 请求失败（{error.message}）') from error
             raise
+
+    def _delay_for(self, node):
+        if self._sites[node] == self.coordinator_site or not self.site_delay_ms[1]:
+            return 0
+        return randint(*self.site_delay_ms)
+
+    def sample_delays(self, plan):
+        """Sample each target node's artificial RTT once for this execution."""
+        return {node: self._delay_for(node) for node in plan}
 
     # -- writes and single-record reads -------------------------------------
 
@@ -60,13 +78,13 @@ class NodeClient:
 
     # -- planned queries ----------------------------------------------------
 
-    def _timed_query(self, node, path, body):
+    def _timed_query(self, node, path, body, delay_ms):
         start = perf_counter()
         metrics = {}
-        reply = self._request(node, 'POST', path, body, metrics=metrics)
+        reply = self._request(node, 'POST', path, body, delay_ms=delay_ms, metrics=metrics)
         return reply, round((perf_counter() - start) * 1000, 2), metrics
 
-    def query(self, operation, plan, body, *, serial=False):
+    def query(self, operation, plan, body, *, serial=False, delays=None):
         """Send one query to every node in ``plan`` and collect the replies.
 
         ``plan`` maps a node number to the shards it may read, with ``None``
@@ -76,11 +94,13 @@ class NodeClient:
         """
         path = f'/internal/{operation}'
         jobs = {node: {**body, 'shards': shards} for node, shards in plan.items()}
+        if delays is None:
+            delays = self.sample_delays(plan)
 
         if serial:
-            results = {node: self._timed_query(node, path, data) for node, data in jobs.items()}
+            results = {node: self._timed_query(node, path, data, delays[node]) for node, data in jobs.items()}
         else:
-            futures = {node: self._pool.submit(self._timed_query, node, path, data)
+            futures = {node: self._pool.submit(self._timed_query, node, path, data, delays[node])
                        for node, data in jobs.items()}
             results = {node: future.result() for node, future in futures.items()}
 
@@ -88,6 +108,8 @@ class NodeClient:
         for node, (reply, rpc_ms, metrics) in sorted(results.items()):
             nodes.append({
                 'node': node,
+                'site': self._sites[node],
+                'simulated_delay_ms': delays[node],
                 'shards': plan[node],
                 'scored': reply.get('scored'),
                 'returned': len(reply['records']),
@@ -98,6 +120,9 @@ class NodeClient:
         trace = {
             'execution': 'serial' if serial else 'parallel',
             'targeted_nodes': sorted(plan),
+            'targeted_sites': sorted({node['site'] for node in nodes}),
+            'cross_site_requests': sum(node['site'] != self.coordinator_site for node in nodes),
+            'site_delay_enabled': bool(self.site_delay_ms[1]),
             'pruned_nodes': sorted(self._addresses.keys() - plan.keys()),
             'nodes': nodes,
             'request_bytes': sum(node['request_bytes'] for node in nodes),
@@ -123,8 +148,9 @@ class NodeClient:
             if info.get('node') != node:
                 raise Problem(503, f'节点地址返回编号 {info.get("node")}，预期为 {node}')
         except Problem as error:
-            return {'node': node, 'online': False, 'error': error.message}
-        return {**info, 'online': True, 'latency_ms': round((perf_counter() - start) * 1000, 1)}
+            return {'node': node, 'site': self._sites[node], 'online': False, 'error': error.message}
+        return {**info, 'site': self._sites[node],
+                'online': True, 'latency_ms': round((perf_counter() - start) * 1000, 1)}
 
     def status(self):
         """Read every node's statistics in parallel."""

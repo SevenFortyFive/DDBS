@@ -37,9 +37,9 @@ FRAGMENTATION = {
     'hash': ('哈希水平分片', ('record_key',),
              '对记录键做 SHA-256，取前 8 字节（大端）对总分片数取模，按分片编号顺序选取。'),
     'dataset': ('按数据集水平分片', ('dataset',),
-                '数据集首次导入时在逻辑分片数最少的节点上分配一个写入分片。'),
+                '首次导入时，在已有逻辑分片数最少的节点上创建一个写入分片。'),
     'hybrid': ('混合水平分片', ('dataset', 'record_key'),
-               '数据集首次导入时按指定分片数选取负载较轻的节点，再用哈希在其写入分片中选取。'),
+               '首次导入时按已有逻辑分片数选取节点，每节点创建一个写入分片；按记录键哈希选片。'),
 }
 
 CATALOG_SCHEMA = (
@@ -100,6 +100,9 @@ class Catalog:
             db.execute('CREATE TABLE IF NOT EXISTS config(key TEXT PRIMARY KEY, value TEXT NOT NULL)')
             self._check_config(db)
             self._initialize_schema(db)
+            # Refresh descriptive rules for existing catalogs as well as new ones.
+            db.executemany('UPDATE fragmentation_rules SET rule = ? WHERE strategy = ? AND rule <> ?',
+                           ((rule, mode, rule) for mode, (_, _, rule) in FRAGMENTATION.items()))
             for node, address in enumerate(addresses, 1):
                 changed = db.execute('''UPDATE database_nodes SET address = ?, status = 'unknown',
                     last_checked_at = NULL, last_error = NULL WHERE id = ? AND address IS NOT ?''',

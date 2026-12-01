@@ -10,16 +10,19 @@ from ..images.capture import CAPTURE_COLUMNS, NUMBERS
 
 CAPTURE_SELECT = ', '.join(f'c.{name}' for name in CAPTURE_COLUMNS)
 FILE_JOIN = 'JOIN image_files f ON f.image_id = i.id'
-CAPTURE_JOINS = ('JOIN image_capture c ON c.image_id = i.id '
-                 'LEFT JOIN cameras cam ON cam.id = c.camera_id '
-                 'LEFT JOIN lenses lens ON lens.id = c.lens_id')
+CAPTURE_JOIN = 'JOIN image_capture c ON c.image_id = i.id'
+CAMERA_JOIN = 'LEFT JOIN cameras cam ON cam.id = c.camera_id'
+LENS_JOIN = 'LEFT JOIN lenses lens ON lens.id = c.lens_id'
+CAPTURE_JOINS = f'{CAPTURE_JOIN} {CAMERA_JOIN} {LENS_JOIN}'
 TAXONOMY_JOINS = ('JOIN datasets d ON d.id = i.dataset_id '
                   'JOIN categories cat ON cat.id = i.category_id')
+CARD_FIELDS = 'i.id, i.filename, cat.name AS category, d.name AS dataset'
+CARD_FROM = f'images i {TAXONOMY_JOINS}'
 
-# Columns returned by every list, search, and detail query. The aliases must
+# Columns used for full summaries. The aliases must
 # match the keys consumed by Storage._summary.
 SUMMARY_FIELDS = f'''
-    i.id, i.shard, i.filename, cat.name AS category, d.name AS dataset, i.created_at, i.updated_at, i.revision,
+    {CARD_FIELDS}, i.shard, i.created_at, i.updated_at, i.revision,
     f.mime, f.size, f.width, f.height, f.sha256, {CAPTURE_SELECT},
     c.source AS capture_source,
     cam.make AS camera_make, cam.model AS camera_model,
@@ -27,13 +30,13 @@ SUMMARY_FIELDS = f'''
     (SELECT json_group_array(name) FROM (SELECT t.name FROM image_tags it
         JOIN tags t ON t.id = it.tag_id WHERE it.image_id = i.id ORDER BY t.name)) AS tags_json
 '''
-SUMMARY_FROM = f'images i {TAXONOMY_JOINS} {FILE_JOIN} {CAPTURE_JOINS}'
+SUMMARY_FROM = f'{CARD_FROM} {FILE_JOIN} {CAPTURE_JOINS}'
 
 CAPTURE_TEXT_FILTERS = (
-    ('camera_make', 'cam.make'),
-    ('camera_model', 'cam.model'),
-    ('lens_make', 'lens.make'),
-    ('lens_model', 'lens.model'),
+    ('camera_make', 'cam.make', CAMERA_JOIN),
+    ('camera_model', 'cam.model', CAMERA_JOIN),
+    ('lens_make', 'lens.make', LENS_JOIN),
+    ('lens_model', 'lens.model', LENS_JOIN),
 )
 CAPTURE_DATE_FILTERS = (('captured_from', '>='), ('captured_to', '<='))
 
@@ -47,6 +50,7 @@ def build_where(filters):
     """
     clauses, parameters = [], []
     needs_capture = needs_file = False
+    equipment_joins = {}
 
     def add(clause, value):
         clauses.append(clause)
@@ -65,7 +69,9 @@ def build_where(filters):
 
     shards = filters.get('shards')
     if shards is not None:
-        if shards:
+        if len(shards) == 1:
+            add('i.shard = ?', shards[0])
+        elif shards:
             placeholders = ', '.join('?' for _ in shards)
             clauses.append(f'i.shard IN ({placeholders})')
             parameters.extend(shards)
@@ -75,10 +81,11 @@ def build_where(filters):
     if 'name_contains' in filters:
         add('instr(lower(i.filename), lower(?)) > 0', filters['name_contains'])
 
-    for field, column in CAPTURE_TEXT_FILTERS:
+    for field, column, join in CAPTURE_TEXT_FILTERS:
         if field in filters:
             add(f'{column} = ? COLLATE NOCASE', filters[field])
             needs_capture = True
+            equipment_joins[join] = None
 
     for field, operator in CAPTURE_DATE_FILTERS:
         if field in filters:
@@ -110,5 +117,9 @@ def build_where(filters):
                 needs_capture = True
 
     where = ' WHERE ' + ' AND '.join(clauses) if clauses else ''
-    joins = (f' {FILE_JOIN}' if needs_file else '') + (f' {CAPTURE_JOINS}' if needs_capture else '')
-    return where, parameters, joins
+    joins = []
+    if needs_file:
+        joins.append(FILE_JOIN)
+    if needs_capture:
+        joins.extend((CAPTURE_JOIN, *equipment_joins))
+    return where, parameters, ''.join(f' {join}' for join in joins)

@@ -124,6 +124,9 @@ class CoordinatorHTTP:
         body = request.read_json()
         if not self.access.is_admin(request):
             body.pop('serial', None)
+            body.pop('compare', None)
+        elif body.get('compare') is True:
+            require_same_origin(request)
         return self._query_view(request, self.coordinator.search(body))
 
     def _seed(self, request, params):

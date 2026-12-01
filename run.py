@@ -44,6 +44,17 @@ def internal_token():
     return token
 
 
+def site_configuration(args, node_count):
+    """Resolve node sites by CLI order and validate the simulated RTT bounds."""
+    sites = args.node_sites or tuple(range(1, node_count + 1))
+    if len(sites) != node_count or any(not 1 <= site <= 8 for site in sites):
+        raise ValueError('请按节点顺序填写站点编号（1–8），数量须与节点数一致')
+    low, high = args.site_delay
+    if not 0 <= low <= high <= 500:
+        raise ValueError('跨站模拟延迟须满足 0 ≤ 最小值 ≤ 最大值 ≤ 500 毫秒')
+    return sites, (low, high)
+
+
 def serve_application(args, application):
     """Serve one application until Ctrl+C."""
     with server(args.bind, args.port, application) as instance:
@@ -68,10 +79,11 @@ def coordinator(args):
     if not valid:
         raise ValueError('请按节点编号顺序提供 1–8 个不同的 HTTP 节点地址')
 
+    sites, delay = site_configuration(args, len(urls))
     if args.resnet:
         load_resnet()
     catalog = Catalog(args.db, args.strategy, len(urls), addresses=urls)
-    nodes = NodeClient(urls, partial(rpc, headers=bearer(token)))
+    nodes = NodeClient(urls, partial(rpc, headers=bearer(token)), sites=sites, site_delay=delay)
     try:
         app = Coordinator(catalog, nodes, resnet_enabled=args.resnet)
         if not configured_password:
@@ -118,7 +130,11 @@ def spawn_cluster(children, root, args, ports, password, token):
                                 env=node_env))
 
     url = f'http://127.0.0.1:{args.port}'
-    flags = ('--resnet',) if args.resnet else ()
+    flags = ['--site-delay', *args.site_delay]
+    if args.node_sites:
+        flags.extend(('--node-sites', ','.join(map(str, args.node_sites))))
+    if args.resnet:
+        flags.append('--resnet')
     children.append(process('coordinator', '--port', args.port, '--db', root / 'catalog.sqlite',
                             '--strategy', args.strategy, '--nodes', ','.join(node_urls), *flags,
                             env={**node_env, ADMIN_PASSWORD_ENV: password}))
@@ -181,6 +197,7 @@ def index_resnet(args):
 def launch(args):
     """Run the full local cluster and keep it alive until interrupted."""
     ports = [args.port, *range(args.node_port, args.node_port + 3)]
+    site_configuration(args, len(ports) - 1)
     check_ports(ports)
 
     root = args.data_dir or ROOT / '.data' / args.strategy
@@ -242,6 +259,12 @@ def main():
     gateway.add_argument('--nodes', required=True, help='按节点编号顺序排列的地址，以逗号分隔')
     gateway.add_argument('--resnet', action='store_true', help='在协调进程启用 ResNet-18 提取')
     gateway.set_defaults(action=coordinator)
+
+    for command in (local, gateway):
+        command.add_argument('--node-sites', type=lambda value: tuple(map(int, value.split(','))), metavar='1,2,3',
+                             help='各节点的逻辑站点编号，默认与节点编号相同；协调节点在站点 1')
+        command.add_argument('--site-delay', nargs=2, type=int, default=(0, 0), metavar=('MIN_MS', 'MAX_MS'),
+                             help='每次跨站请求附加的随机往返延迟范围（毫秒），默认关闭')
 
     neural = commands.add_parser('index-resnet', help='为本地存储节点补算 ResNet-18 向量')
     neural.add_argument('--data-dir', type=Path, default=ROOT / '.data' / 'hybrid')

@@ -7,21 +7,20 @@
 
 import { api } from './api.js';
 import { captureEditor, collectCaptureChanges } from './capture.js';
-import { $, $$, emptyResult, esc, formStatus, imageData, notice, paramsOf, pretty, table, tagValues } from './dom.js';
+import { $, $$, emptyResult, esc, formStatus, imageData, notice, paramsOf, pretty, tagValues } from './dom.js';
 import { emit } from './events.js';
 import { CAPTURE_FIELDS, CAPTURE_SOURCE_NAMES, shardLabel } from './labels.js';
 import { state } from './state.js';
 
-let recordView = 'grid';
-let pageRecords = null;
 let detailRequest = 0;
 
 export async function renderRecords() {
   const request = ++state.listRequest;
   const defaultLimit = $('#filter-form').elements.limit.options[0].value;
-  const params = new URLSearchParams({ limit: defaultLimit, ...state.filters, after: state.cursors[state.pageIndex] });
+  const params = new URLSearchParams({
+    limit: defaultLimit, ...state.filters, projection: 'card', after: state.cursors[state.pageIndex],
+  });
   const content = $('#records-content');
-  pageRecords = null;
   state.next = null;
   $('#previous-page').disabled = true;
   $('#next-page').disabled = true;
@@ -32,8 +31,7 @@ export async function renderRecords() {
     const { records, next, total, trace } = await api(`/api/images?${params}`);
     if (request !== state.listRequest) return;
     state.next = next;
-    pageRecords = records;
-    renderRecordView();
+    renderGallery(content, records);
     const locationCount = trace ? ` · 访问 ${trace.targeted_nodes.length} 个节点` : '';
     $('#page-info').textContent =
       `第 ${state.pageIndex + 1} 页 · 本页 ${records.length} / 共 ${pretty(total)} 条${locationCount}`;
@@ -50,46 +48,18 @@ export async function renderRecords() {
   }
 }
 
-export function setRecordView(view) {
-  if (recordView === view) return;
-  recordView = view;
-  $$('[data-record-view]').forEach((button) =>
-    button.setAttribute('aria-pressed', String(button.dataset.recordView === view)));
-  renderRecordView();
-}
-
-function renderRecordView() {
-  if (!pageRecords) return;
-  const content = $('#records-content');
-  if (!pageRecords.length) {
+function renderGallery(content, records) {
+  if (!records.length) {
     content.innerHTML = emptyResult('没有符合条件的图片', state.isAdmin
       ? '可清除筛选条件，或导入图片。' : '可清除筛选条件后查看图库。');
-  } else if (recordView === 'list') {
-    const showStorage = state.isAdmin && Object.hasOwn(pageRecords[0], 'node');
-    const rows = pageRecords.map((record) => `<tr>
-      <td><button class="record-name" type="button" data-record="${esc(record.id)}">
-        <img src="${esc(record.thumbnail_path)}" alt="" loading="lazy">
-        <span><strong>${esc(record.filename)}</strong><small>${esc(record.id)}</small></span></button></td>
-      <td>${esc(record.dataset)}</td><td>${esc(record.category)}</td><td>${esc(record.tags?.join('、') || '—')}</td>
-      <td>${esc(record.capture.captured_at?.slice(0, 10) || '—')}</td>
-      <td>${esc(cameraLabel(record.capture))}</td>
-      ${showStorage ? `<td>节点 ${record.node} · ${esc(record.database)} · ${shardLabel(record.shard)}</td>` : ''}
-      <td><button class="text-button" type="button" data-record="${esc(record.id)}">详情</button></td>
-    </tr>`);
-    content.innerHTML = `<div class="table-wrap">${table(
-      ['图片与编号', '数据集', '类别', '标签', '拍摄日期', '相机', ...(showStorage ? ['存储路径'] : []), '操作'], rows)}</div>`;
-  } else {
-    content.innerHTML = `<div class="result-grid gallery-grid">${pageRecords.map((record) => `
-      <button class="match gallery-card" type="button" data-record="${esc(record.id)}">
-        <span class="match-image"><img src="${esc(record.thumbnail_path)}" alt="" loading="lazy"></span>
-        <span class="match-meta"><strong title="${esc(record.filename)}">${esc(record.filename)}</strong></span>
-        <span class="match-caption">${esc(record.dataset)} · ${esc(record.category)}</span>
-      </button>`).join('')}</div>`;
+    return;
   }
-}
-
-function cameraLabel(capture) {
-  return capture.camera_model || capture.camera_make || '—';
+  content.innerHTML = `<div class="result-grid gallery-grid">${records.map((record) => `
+    <button class="match gallery-card" type="button" data-record="${esc(record.id)}">
+      <span class="match-image"><img src="${esc(record.thumbnail_path)}" alt="" loading="lazy"></span>
+      <span class="match-meta"><strong title="${esc(record.filename)}">${esc(record.filename)}</strong></span>
+      <span class="match-caption">${esc(record.dataset)} · ${esc(record.category)}</span>
+    </button>`).join('')}</div>`;
 }
 
 /** Go back to the first page and reload the list. */

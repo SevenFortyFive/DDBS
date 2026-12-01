@@ -13,7 +13,7 @@ import { $, $$, formStatus, notice, paramsOf } from './dom.js';
 import { on } from './events.js';
 import { importImages, importPhotoCases, importSynthetic, loadPhotoCases, selectPhotoCase } from './importer.js';
 import { ADMIN_RECORDS_PAGE, PAGES } from './labels.js';
-import { applyFilters, clearFilters, nextPage, previousPage, renderRecords, resetRecords, setRecordView, showRecord } from './records.js';
+import { applyFilters, clearFilters, nextPage, previousPage, renderRecords, resetRecords, showRecord } from './records.js';
 import { clearQuery, search, setQueryMode, updateVectorHint, useQuery, useRecordQuery } from './search.js';
 import { state } from './state.js';
 
@@ -137,10 +137,6 @@ function bindRecordsPage() {
   });
   $('#previous-page').addEventListener('click', previousPage);
   $('#next-page').addEventListener('click', nextPage);
-  $('.view-modes').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-record-view]');
-    if (button) setRecordView(button.dataset.recordView);
-  });
 }
 
 function bindDialogsAndNav() {

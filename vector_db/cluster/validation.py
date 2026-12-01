@@ -52,6 +52,14 @@ def revision(value: object) -> int:
     return integer(value, '版本号', 1, MAX_REVISION)
 
 
+def projection_of(source, *, default='summary'):
+    """Validate the shared browse and search result projections."""
+    projection = source.get('projection', default)
+    if projection not in ('card', 'summary'):
+        raise Problem(400, '查询投影须为 card 或 summary')
+    return projection
+
+
 def filename(value: object) -> str:
     """Keep only the base name of an uploaded file and validate its length."""
     return label(basename(label(value, '文件名', 160)), '文件名', 160)

@@ -8,6 +8,7 @@ ranking rule in :mod:`vector_db.ranking`.
 """
 
 from datetime import UTC, datetime
+from math import isclose
 from time import perf_counter, time
 from uuid import UUID, uuid4
 
@@ -19,7 +20,7 @@ from ..images.features import (
     normalize, resolve_model,
 )
 from ..ranking import ranking_key
-from .validation import IMAGE_ID, filters_of, filename, integer, label, prepare_image, revision, tag_list
+from .validation import IMAGE_ID, filters_of, filename, integer, label, prepare_image, projection_of, revision, tag_list
 
 
 def now() -> str:
@@ -37,12 +38,17 @@ class Coordinator:
 
     # -- shared helpers -----------------------------------------------------
 
-    def _query(self, operation, body, *, serial=False):
-        """Send one planned query to the nodes and return their replies plus trace."""
+    def _query(self, operation, body, *, projection, serial=False, plan=None, delays=None):
+        """Apply the same shard routing and result projection to browse and search."""
         start = perf_counter()
-        plan = self.catalog.query_plan(body.get('dataset'))
-        replies, trace = self.nodes.query(operation, plan, body, serial=serial)
-        return replies, {'strategy': self.catalog.strategy, **trace}, start
+        if plan is None:
+            plan = self.catalog.query_plan(body.get('dataset'))
+        replies, trace = self.nodes.query(operation, plan, {**body, 'projection': projection},
+                                          serial=serial, delays=delays)
+        fragments = None if None in plan.values() else sum(map(len, plan.values()))
+        trace.update(strategy=self.catalog.strategy, projection=projection,
+                     selected_fragments=fragments, global_merge=len(plan) > 1)
+        return replies, trace, start
 
     def _location(self, image_id):
         """Map a validated image identifier to its logical shard and storage node."""
@@ -134,8 +140,10 @@ class Coordinator:
             raise Problem(400, '分页游标无效')
 
         query = {**filters_of(params), 'after': after, 'limit': page_size + 1}
-        replies, trace, start = self._query('list', query)
-        rows = sorted((row for reply in replies for row in reply['records']), key=lambda row: row['id'])
+        replies, trace, start = self._query('list', query, projection=projection_of(params))
+        rows = [row for reply in replies for row in reply['records']]
+        if trace['global_merge']:
+            rows.sort(key=lambda row: row['id'])
         page = rows[:page_size]
         trace['elapsed_ms'] = round((perf_counter() - start) * 1000, 2)
         self.catalog.record_query('browse', trace, round((perf_counter() - started) * 1000, 2))
@@ -187,6 +195,8 @@ class Coordinator:
             **self.catalog.describe(),
             'dataset_counts': dataset_counts,
             'nodes': nodes,
+            'coordinator_site': self.nodes.coordinator_site,
+            'site_delay_ms': self.nodes.site_delay_ms,
             **self._model_options(),
         }
 
@@ -209,26 +219,64 @@ class Coordinator:
         prepare_ms = round((perf_counter() - start) * 1000, 2)
         return model, vector, prepare_ms
 
-    def search(self, body):
-        """Run a Top-K similarity query and merge the local results of every node."""
-        started = perf_counter()
-        k = integer(body.get('k', 8), 'Top-K', 1, 100)
-        model, vector, prepare_ms = self._query_vector(body)
-
-        query = {**filters_of(body), 'k': k, 'model': model, 'vector': vector.tolist()}
-        replies, trace, start = self._query('search', query, serial=body.get('serial') is True)
-
+    def _run_search(self, query, plan, projection, *, serial, delays):
+        replies, trace, start = self._query('search', query, projection=projection, serial=serial,
+                                            plan=plan, delays=delays)
         merge_start = perf_counter()
-        rows = sorted((row for reply in replies for row in reply['records']), key=ranking_key)[:k]
+        rows = [row for reply in replies for row in reply['records']]
+        if trace['global_merge']:
+            rows.sort(key=ranking_key)
         trace.update(
-            prepare_ms=prepare_ms,
             merge_ms=round((perf_counter() - merge_start) * 1000, 3),
             elapsed_ms=round((perf_counter() - start) * 1000, 2),
             scored=sum(reply['scored'] for reply in replies),
-            sent_candidates=sum(len(reply['records']) for reply in replies),
+            sent_candidates=len(rows),
         )
+        return rows[:query['k']], trace
+
+    @staticmethod
+    def _compare_search(plan_name, rows, trace, expected):
+        return {
+            'plan': plan_name,
+            'targeted_nodes': trace['targeted_nodes'],
+            'targeted_sites': trace['targeted_sites'],
+            'cross_site_requests': trace['cross_site_requests'],
+            'elapsed_ms': trace['elapsed_ms'],
+            'scored': trace['scored'],
+            'response_bytes': trace['response_bytes'],
+            'same_results': len(rows) == len(expected) and all(
+                row['id'] == match['id'] and isclose(row['score'], match['score'], rel_tol=0, abs_tol=1e-6)
+                for row, match in zip(rows, expected)),
+        }
+
+    def search(self, body):
+        """Run a Top-K similarity query, optionally measuring two control plans on the same input."""
+        started = perf_counter()
+        k = integer(body.get('k', 8), 'Top-K', 1, 100)
+        compare = body.get('compare') is True
+        projection = projection_of(body, default='card' if compare else 'summary')
+        if compare and projection != 'card':
+            raise Problem(400, '优化对照使用 card 投影')
+        model, vector, prepare_ms = self._query_vector(body)
+        query = {**filters_of(body), 'k': k, 'model': model, 'vector': vector.tolist()}
+        plan = self.catalog.query_plan(query.get('dataset'))
+        broadcast = self.catalog.query_plan(None) if compare else None
+        delays = self.nodes.sample_delays(broadcast) if compare else None
+        serial = body.get('serial') is True
+        rows, trace = self._run_search(query, plan, projection, serial=serial, delays=delays)
+        elapsed = round((perf_counter() - started) * 1000, 2)
+        trace['prepare_ms'] = prepare_ms
+        if compare:
+            broadcast_rows, broadcast_trace = self._run_search(
+                query, broadcast, 'summary', serial=serial, delays=delays)
+            horizontal_rows, horizontal_trace = self._run_search(query, plan, 'summary', serial=serial, delays=delays)
+            trace['comparison'] = [
+                self._compare_search('broadcast', broadcast_rows, broadcast_trace, rows),
+                self._compare_search('horizontal', horizontal_rows, horizontal_trace, rows),
+                self._compare_search('optimized', rows, trace, rows),
+            ]
         operation = 'search_image' if 'image' in body else 'search_vector'
-        self.catalog.record_query(operation, trace, round((perf_counter() - started) * 1000, 2))
+        self.catalog.record_query(operation, trace, elapsed)
         return {'records': rows, 'k': k, 'model': model, 'dimension': vector.size, 'trace': trace}
 
     # -- write --------------------------------------------------------------

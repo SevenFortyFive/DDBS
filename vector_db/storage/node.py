@@ -20,7 +20,7 @@ from ..images.capture import FIELDS as CAPTURE_FIELDS
 from ..images.features import CLASSIC_DIMENSIONS, IMAGE_TYPES, MODEL, MODEL_DIMENSIONS, decode_base64, normalize, resolve_model
 from ..ranking import rank_batches
 from .connection import database
-from .queries import SUMMARY_FIELDS, SUMMARY_FROM, build_where
+from .queries import CARD_FIELDS, CARD_FROM, SUMMARY_FIELDS, SUMMARY_FROM, build_where
 from .schema import SCHEMA_VERSION, describe_schema, initialize
 from .writes import replace_tags, taxonomy_id, write_capture, write_embedding, write_file, write_revision
 
@@ -55,6 +55,15 @@ class Storage:
 
     # -- record shaping -----------------------------------------------------
 
+    def _record_fields(self, image_id, model):
+        return {
+            'node': self.node,
+            'model': model,
+            'dimension': MODEL_DIMENSIONS[model],
+            'path': f'/api/images/{image_id}/content',
+            'thumbnail_path': f'/api/images/{image_id}/thumbnail',
+        }
+
     def _summary(self, row, model=MODEL):
         """Turn one joined SQL row into the JSON shape returned to the browser."""
         record = dict(row)
@@ -63,16 +72,21 @@ class Storage:
             capture[key] = capture[key] or None
         capture['source'] = record.pop('capture_source')
         record.update(
-            node=self.node,
-            model=model,
-            dimension=MODEL_DIMENSIONS[model],
+            **self._record_fields(record['id'], model),
             capture=capture,
             tags=json.loads(record.pop('tags_json')),
             database=self.path.name,
-            path=f'/api/images/{record["id"]}/content',
-            thumbnail_path=f'/api/images/{record["id"]}/thumbnail',
         )
         return record
+
+    def _card(self, row, model):
+        return {**dict(row), **self._record_fields(row['id'], model)}
+
+    def _projection(self, name, filter_joins=''):
+        """Reuse the same card and summary SQL for browsing and search results."""
+        if name == 'card':
+            return CARD_FIELDS, CARD_FROM + filter_joins, self._card
+        return SUMMARY_FIELDS, SUMMARY_FROM, self._summary
 
     def _read_summary(self, db, image_id):
         row = db.execute(f'SELECT {SUMMARY_FIELDS} FROM {SUMMARY_FROM} WHERE i.id = ?', (image_id,)).fetchone()
@@ -121,6 +135,7 @@ class Storage:
     def list_records(self, body):
         """Return one keyset page of records plus the total matching count."""
         where, args, joins = build_where(body)
+        fields, source, shape = self._projection(body.get('projection'), joins)
         page_where, page_args = where, list(args)
         if body.get('after'):
             page_where = (where + ' AND ' if where else ' WHERE ') + 'i.id > ?'
@@ -129,10 +144,10 @@ class Storage:
             db.execute('BEGIN')
             total = db.execute(f'SELECT COUNT(*) FROM images i{joins}{where}', args).fetchone()[0]
             rows = db.execute(
-                f'SELECT {SUMMARY_FIELDS} FROM {SUMMARY_FROM}{page_where} ORDER BY i.id LIMIT ?',
+                f'SELECT {fields} FROM {source}{page_where} ORDER BY i.id LIMIT ?',
                 (*page_args, body['limit']),
             ).fetchall()
-        return {'records': [self._summary(row) for row in rows], 'total': total}
+        return {'records': [shape(row, MODEL) for row in rows], 'total': total}
 
     def search(self, body):
         """Score every matching vector and return this node's local Top-K."""
@@ -155,12 +170,13 @@ class Storage:
 
             records = []
             if top:
+                fields, source, shape = self._projection(body.get('projection'))
                 placeholders = ','.join('?' for _ in top)
                 rows = db.execute(
-                    f'SELECT {SUMMARY_FIELDS} FROM {SUMMARY_FROM} WHERE i.id IN ({placeholders})',
+                    f'SELECT {fields} FROM {source} WHERE i.id IN ({placeholders})',
                     [row['id'] for row in top],
                 )
-                summaries = {row['id']: self._summary(row, model) for row in rows}
+                summaries = {row['id']: shape(row, model) for row in rows}
                 records = [{**summaries[row['id']], 'score': row['score']} for row in top]
         return {'records': records, 'scored': scored, 'elapsed_ms': round((perf_counter() - start) * 1000, 2)}
 

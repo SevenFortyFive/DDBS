@@ -4,9 +4,14 @@
  */
 
 import { api, fetchBlob } from './api.js';
-import { $, $$, emptyResult, esc, formStatus, imageData, imageFileError, paramsOf, pretty, table } from './dom.js';
-import { MODEL_NAMES, STRATEGY_NAMES } from './labels.js';
+import { $, $$, bytes, emptyResult, esc, formStatus, imageData, imageFileError, paramsOf, pretty, table } from './dom.js';
 import { state } from './state.js';
+
+const SEARCH_PLANS = {
+  broadcast: '全节点广播 · 完整摘要',
+  horizontal: '水平裁剪 · 完整摘要',
+  optimized: '水平裁剪 + 垂直投影',
+};
 
 /** Remember the chosen query image (a File, or a same-origin image URL). */
 export function useQuery(source, name, preview = source) {
@@ -137,33 +142,38 @@ function renderResults(records, trace) {
     : emptyResult('找不到符合条件的记录', '可调整筛选条件后重新检索。');
 }
 
-/** Render the per-node execution details of one search. */
-export function renderTrace(trace) {
-  const metrics = [
-    ['访问节点', trace.targeted_nodes.length],
-    ['跳过节点', trace.pruned_nodes.length],
-    ['评分向量', trace.scored],
-    ['回传候选', trace.sent_candidates],
-    ['查询耗时', `${trace.elapsed_ms} ms`],
-  ];
-  $('#trace-strategy').textContent = STRATEGY_NAMES[trace.strategy] || trace.strategy;
-  $('#trace-summary').textContent = trace.pruned_nodes.length
-    ? `分片裁剪跳过 ${trace.pruned_nodes.map((node) => `节点 ${node}`).join('、')}`
-    : '本次查询覆盖所有存储节点';
-  $('#trace-metrics').innerHTML = metrics
-    .map(([name, value]) => `<div><span>${name}</span><strong>${esc(value)}</strong></div>`).join('');
-
-  const shards = (node) => node.shards
-    ? node.shards.map((id) => `s${String(id).padStart(2, '0')}`).join('、')
-    : '全部本地分片';
-  const rows = trace.nodes.map((node) => `<tr><td>节点 ${node.node}</td><td>${shards(node)}</td>
-    <td>${node.scored}</td><td>${node.returned}</td><td>${node.local_ms} ms</td><td>${node.rpc_ms} ms</td></tr>`);
-  $('#trace-table').innerHTML = table(['存储节点', '查询分片', '评分记录', '回传候选', '本地执行', '请求耗时'],
-    rows, '路由表中没有符合条件的分片。');
-  $('#trace-timing').textContent =
-    `${MODEL_NAMES[trace.model] || trace.model}（${trace.dimension} 维） · 特征准备 ${trace.prepare_ms} ms · `
-    + `全局归并 ${trace.merge_ms} ms · ${trace.execution === 'parallel' ? '并行调度' : '串行调度'}`;
+function renderTrace(trace) {
+  const nodes = trace.targeted_nodes.length ? `节点 ${trace.targeted_nodes.join('、')}` : '无匹配节点';
+  const sites = trace.targeted_sites.length ? `站点 ${trace.targeted_sites.join('、')}` : '无匹配站点';
+  const fragments = trace.selected_fragments === null ? '全部本地分片' : `命中 ${trace.selected_fragments} 个逻辑分片`;
+  const merge = trace.global_merge ? '跨节点归并 Top-K' : '直接返回';
+  $('#trace-summary').textContent = `${nodes} · ${sites} · ${fragments} · ${merge} · 回传 ${bytes(trace.response_bytes)}`;
+  const delays = $('#trace-site-delays');
+  delays.hidden = !trace.site_delay_enabled;
+  if (trace.site_delay_enabled) {
+    const sampled = trace.nodes.map(({ node, simulated_delay_ms }) => `节点 ${node} ${simulated_delay_ms} ms`);
+    delays.textContent = `跨站请求 ${trace.cross_site_requests} 次 · 查询 ${trace.elapsed_ms} ms`
+      + (sampled.length ? ` · 各节点模拟延迟 ${sampled.join('、')}` : '');
+  }
+  renderComparison(trace.comparison, trace.site_delay_enabled);
   $('#trace-panel').hidden = false;
+}
+
+function renderComparison(comparison, showDelay) {
+  $('#trace-comparison').hidden = !comparison;
+  if (!comparison) return;
+  const equivalent = comparison.every((plan) => plan.same_results);
+  $('#comparison-result').textContent = equivalent
+    ? '三种计划的 Top-K 图片顺序与分数一致。回传量为存储节点的 HTTP 响应正文。'
+    : '三次执行的 Top-K 有差异。请暂停导入或编辑后，再执行对照。';
+  const rows = comparison.map((plan) => `<tr><th scope="row">${esc(SEARCH_PLANS[plan.plan])}</th>
+    <td>${plan.targeted_nodes.length} / ${plan.targeted_sites.length}</td>
+    ${showDelay ? `<td>${plan.cross_site_requests}</td><td>${pretty(plan.elapsed_ms)} ms</td>` : ''}
+    <td>${pretty(plan.scored)}</td>
+    <td>${bytes(plan.response_bytes)}</td><td>${plan.same_results ? '一致' : '有差异'}</td></tr>`);
+  $('#comparison-table').innerHTML = table(
+    ['计划', '节点数 / 站点数', ...(showDelay ? ['跨站请求', '查询耗时'] : []), '评分向量', '回传量', '与优化结果'], rows,
+  );
 }
 
 export async function search(event) {
@@ -175,9 +185,9 @@ export async function search(event) {
   const payload = paramsOf(form);
   const source = state.query;
   const vectorMode = state.queryMode === 'vector';
-  delete payload.serial;
+  delete payload.compare;
   delete payload.vector_text;
-  const serial = state.isAdmin && form.elements.serial.checked;
+  const compare = state.isAdmin && form.elements.compare.checked;
 
   try {
     if (vectorMode) {
@@ -192,7 +202,7 @@ export async function search(event) {
   }
 
   button.disabled = true;
-  formStatus(status, '正在检索…');
+  formStatus(status, compare ? '正在执行三种查询计划…' : '正在检索…');
   $('#trace-panel').hidden = true;
   $('#result-count').textContent = '';
   const results = $('#results');
@@ -201,10 +211,9 @@ export async function search(event) {
 
   try {
     if (!vectorMode) payload.image = await imageData(await querySource(source));
-    const { records, trace, model, dimension } =
-      await api('/api/search', 'POST', { ...payload, serial });
+    const { records, trace } = await api('/api/search', 'POST', { ...payload, compare, projection: 'card' });
     renderResults(records, trace);
-    if (trace) renderTrace({ ...trace, model, dimension });
+    if (trace) renderTrace(trace);
     formStatus(status);
     if (state.page === 'search' && matchMedia('(max-width: 800px)').matches
         && [button, document.body].includes(document.activeElement)) {

@@ -269,6 +269,75 @@ class ClusterTests(TestCase):
         self.assertEqual(offline['database_nodes'][0]['status'], 'offline')
         self.assertEqual(offline['node_statistics'][0], sample)
 
+    def test_gallery_projection_keeps_filters_and_cursor_pagination(self):
+        first = self.ingest(jpeg())['record']
+        self.ingest(jpeg())
+        self.ingest(jpeg('Other camera'))
+        self.ingest(jpeg(), dataset='Other')
+        query = '/api/images?' + urlencode({'dataset': 'Photos', 'camera_model': 'A7 IV',
+                                            'lens_model': '35 mm Art', 'iso_min': 200,
+                                            'orientation': 'landscape', 'limit': 1})
+        summary = self.call('GET', query)
+        cards = self.call('GET', query + '&projection=card')
+        card = cards['records'][0]
+        self.assertEqual(cards['total'], 2)
+        self.assertEqual(cards['next'], summary['next'])
+        self.assertEqual(card, {key: summary['records'][0][key] for key in card})
+        self.assertNotIn('capture', card)
+        self.assertEqual(cards['trace']['targeted_nodes'], [first['node']])
+        self.assertLess(cards['trace']['response_bytes'], summary['trace']['response_bytes'])
+        next_page = self.call('GET', query + '&projection=card&after=' + cards['next'])
+        self.assertGreater(next_page['records'][0]['id'], card['id'])
+        self.assertIsNone(next_page['next'])
+        self.expect_status(400, 'GET', query + '&projection=unknown')
+
+    def test_search_comparison_measures_pruning_and_vertical_projection(self):
+        record = self.ingest(jpeg())['record']
+        self.ingest(jpeg('Other camera'), dataset='Other')
+        detail = self.call('GET', f'/api/images/{record["id"]}')
+        body = {'vector': detail['embedding'], 'dataset': 'Photos', 'camera_model': 'A7 IV', 'iso_min': 100}
+        full = self.call('POST', '/api/search', body)
+        result = self.call('POST', '/api/search', {**body, 'compare': True})
+        card = result['records'][0]
+        self.assertEqual(card, {key: full['records'][0][key] for key in card})
+        self.assertNotIn('capture', card)
+        self.assertIn('capture', full['records'][0])
+        trace = result['trace']
+        self.assertEqual(trace['selected_fragments'], 1)
+        self.assertFalse(trace['global_merge'])
+        baseline, horizontal, optimized = trace['comparison']
+        self.assertEqual(baseline['targeted_nodes'], [1, 2, 3])
+        self.assertEqual(horizontal['targeted_nodes'], [record['node']])
+        self.assertEqual(optimized['targeted_nodes'], [record['node']])
+        self.assertTrue(all(plan['same_results'] for plan in trace['comparison']))
+        self.assertTrue(all(plan['scored'] == 1 for plan in trace['comparison']))
+        self.assertLess(optimized['response_bytes'], horizontal['response_bytes'])
+        query_stats = self.call('GET', '/api/nodes')['metadata']['query_statistics']
+        self.assertEqual(query_stats[0]['query_count'], 2)
+
+        self.nodes.pop('http://node-2')
+        public = request(self.app, 'POST', '/api/search', {**body, 'compare': True, 'projection': 'card'})
+        self.assertEqual(public['records'][0]['id'], record['id'])
+        self.assertNotIn('trace', public)
+
+    def test_site_delay_is_only_applied_to_contacted_remote_nodes_and_reused_in_comparison(self):
+        self.ingest(jpeg(), dataset='Local')
+        record = self.ingest(jpeg(), dataset='Remote')['record']
+        detail = self.call('GET', f'/api/images/{record["id"]}')
+        self.app.coordinator.nodes.site_delay_ms = (40, 70)
+        body = {'vector': detail['embedding'], 'dataset': 'Remote', 'compare': True}
+        target = 'vector_db.network.node_client'
+        with patch(f'{target}.randint', side_effect=(40, 70)) as sample, patch(f'{target}.sleep') as wait:
+            result = self.call('POST', '/api/search', body)
+
+        trace = result['trace']
+        self.assertEqual(trace['targeted_sites'], [2])
+        self.assertEqual(trace['nodes'][0]['simulated_delay_ms'], 40)
+        self.assertEqual([plan['cross_site_requests'] for plan in trace['comparison']], [2, 1, 1])
+        self.assertTrue(all(plan['same_results'] for plan in trace['comparison']))
+        self.assertEqual(sample.call_count, 2)
+        self.assertCountEqual([args.args[0] for args in wait.call_args_list], [0.04, 0.04, 0.07, 0.04])
+
     def test_management_schema_reads_the_selected_nodes_sqlite_metadata(self):
         path = '/api/nodes/2/schema'
         with self.assertRaises(Problem) as denied:
