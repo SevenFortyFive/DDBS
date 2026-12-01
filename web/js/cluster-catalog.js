@@ -2,15 +2,14 @@
 
 import { api } from './api.js';
 import { $, bytes, esc, formStatus, pretty, table } from './dom.js';
-import { STRATEGY_NAMES, shardLabel } from './labels.js';
+import { shardLabel } from './labels.js';
 
-const STATUS = { unknown: '待检查', online: '在线', offline: '离线' };
 const INDEX_ORIGINS = { c: '显式创建', pk: '主键', u: '唯一约束' };
 let localTables = [];
 let schemaRequest = 0;
 
-function renderSchema(metadata) {
-  const schemas = metadata.global_schemas.map((schema) => `<tr>
+export function renderCatalog({ global_schemas, shards }) {
+  const schemas = global_schemas.map((schema) => `<tr>
     <td><code>${esc(schema.relation_name)}</code></td>
     <td>${esc(schema.primary_key.join('、'))}</td>
     <td class="catalog-wrap">${esc(schema.columns.join('、'))}</td>
@@ -18,32 +17,9 @@ function renderSchema(metadata) {
   </tr>`);
   $('#global-schemas').innerHTML = table(['全局关系', '主键', '属性', '关系说明'], schemas, '暂无全局关系。');
 
-  const rules = metadata.fragmentation_rules.map((rule) => `<tr>
-    <td>${esc(STRATEGY_NAMES[rule.strategy])}${rule.active ? '（当前）' : ''}</td>
-    <td><code>${esc(rule.relation_name)}</code></td>
-    <td>${esc(rule.fragment_type)}</td>
-    <td>${esc(rule.keys.join('、'))}</td>
-    <td class="catalog-wrap">${esc(rule.rule)}</td>
-  </tr>`);
-  $('#fragmentation-rules').innerHTML = table(['策略', '根关系', '分片类型', '分片键', '规则'], rules, '暂无分片规则。');
-}
-
-function renderAllocations(metadata) {
-  const allocations = new Map(metadata.fragment_allocations.map((row) => [row.fragment_id, row.node_id]));
-  const nodes = new Map(metadata.database_nodes.map((node) => [node.id, node]));
-  const rows = metadata.fragments.map((fragment) => {
-    const node = nodes.get(allocations.get(fragment.id));
-    return `<tr><td>${shardLabel(fragment.id)}</td><td>${esc(STRATEGY_NAMES[fragment.strategy])}</td>
-      <td>${node ? `节点 ${node.id}` : '—'}</td>
-      <td>${esc(STATUS[node?.status] || '—')}</td></tr>`;
-  });
-  $('#fragment-allocations').innerHTML = table(['逻辑分片', '分片策略', '分配节点', '节点状态'],
-    rows, '导入图片后会显示已分配的逻辑分片。');
-}
-
-export function renderCatalog(metadata) {
-  renderSchema(metadata);
-  renderAllocations(metadata);
+  const rows = shards.map(({ id, node_id }) =>
+    `<tr><th scope="row">${shardLabel(id)}</th><td>节点 ${pretty(node_id)}</td></tr>`);
+  $('#fragment-allocations').innerHTML = table(['逻辑分片', '存储节点'], rows, '暂无已分配的逻辑分片。');
 }
 
 export function setSchemaNodes(nodes) {

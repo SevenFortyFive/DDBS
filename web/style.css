@@ -213,9 +213,8 @@ dd { margin: 0; overflow-wrap: anywhere; font-size: 12px; }
 .route-panel > .subtle { margin-top: 6px; }
 .catalog-wrap { white-space: normal; min-width: 18rem; }
 .schema-selectors { margin-top: 13px; max-width: 34rem; }
-.route-panel > h3, .schema-details { margin-top: 14px; }
+.schema-details { margin-top: 14px; }
 .schema-details > summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 650; }
-.route-panel h3 + .table-wrap { margin-top: 8px; }
 
 dialog { width: min(550px, calc(100vw - 24px)); max-height: calc(100vh - 30px); padding: 0; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 12px 55px #101a2844; }
 #record-dialog { width: min(730px, calc(100vw - 24px)); }

@@ -82,7 +82,7 @@ def coordinator(args):
     sites, delay = site_configuration(args, len(urls))
     if args.resnet:
         load_resnet()
-    catalog = Catalog(args.db, args.strategy, len(urls), addresses=urls)
+    catalog = Catalog(args.db, args.strategy, len(urls))
     nodes = NodeClient(urls, partial(rpc, headers=bearer(token)), sites=sites, site_delay=delay)
     try:
         app = Coordinator(catalog, nodes, resnet_enabled=args.resnet)

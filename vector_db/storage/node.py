@@ -8,9 +8,6 @@ lookup of one search see the same snapshot.
 """
 
 import json
-from contextlib import contextmanager
-from shutil import disk_usage
-from threading import Lock
 from time import perf_counter
 
 import numpy as np
@@ -33,25 +30,10 @@ class Storage:
 
     def __init__(self, path, node):
         self.path, self.node = path, node
-        self._query_lock = Lock()
-        self._active_queries = 0
-        self._completed_queries = 0
         initialize(self.path)
 
     def schema(self):
         return {'node': self.node, **describe_schema(self.path)}
-
-    @contextmanager
-    def query_workload(self):
-        """Count internal browse and similarity queries active in this process."""
-        with self._query_lock:
-            self._active_queries += 1
-        try:
-            yield
-        finally:
-            with self._query_lock:
-                self._active_queries -= 1
-                self._completed_queries += 1
 
     # -- record shaping -----------------------------------------------------
 
@@ -181,35 +163,17 @@ class Storage:
         return {'records': records, 'scored': scored, 'elapsed_ms': round((perf_counter() - start) * 1000, 2)}
 
     def stats(self):
-        """Sample data volume, available disk space, and process query load."""
+        """Read the current data volume and the storage schema version."""
         with database(self.path) as db:
             db.execute('BEGIN')
-            shards = [dict(row) for row in db.execute('''SELECT i.shard, count(*) AS records, sum(f.size) AS image_bytes
-                FROM images i JOIN image_files f ON f.image_id = i.id
-                GROUP BY i.shard ORDER BY i.shard''')]
-            indexed = dict(db.execute('SELECT model, count(*) FROM image_embeddings GROUP BY model'))
-            datasets = dict(db.execute('''SELECT d.name, count(*) FROM images i JOIN datasets d ON d.id = i.dataset_id
-                GROUP BY d.name ORDER BY d.name'''))
+            volume = db.execute('''SELECT (SELECT count(*) FROM images) AS records,
+                                   coalesce(sum(size), 0) AS image_bytes FROM image_files''').fetchone()
             database_bytes = db.execute('PRAGMA page_count').fetchone()[0] * db.execute('PRAGMA page_size').fetchone()[0]
-        with self._query_lock:
-            active, completed = self._active_queries, self._completed_queries
-        try:
-            disk_free_bytes = disk_usage(self.path.parent).free
-        except OSError:
-            disk_free_bytes = None
         return {
             'node': self.node,
-            'records': sum(row['records'] for row in shards),
-            'datasets': datasets,
-            'shards': shards,
-            'image_bytes': sum(row['image_bytes'] for row in shards),
-            'database': self.path.name,
+            **dict(volume),
             'schema_version': SCHEMA_VERSION,
-            'indexed_by_model': indexed,
-            'active_queries': active,
-            'completed_queries': completed,
             'database_bytes': database_bytes,
-            'disk_free_bytes': disk_free_bytes,
         }
 
     # -- write --------------------------------------------------------------

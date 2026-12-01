@@ -9,7 +9,7 @@ ranking rule in :mod:`vector_db.ranking`.
 
 from datetime import UTC, datetime
 from math import isclose
-from time import perf_counter, time
+from time import perf_counter
 from uuid import UUID, uuid4
 
 from ..errors import Problem
@@ -133,7 +133,6 @@ class Coordinator:
 
     def browse(self, params):
         """Return one page of records and the total number of matching records."""
-        started = perf_counter()
         page_size = integer(params.get('limit', 12), '每页记录数', 1, 100)
         after = params.get('after')
         if after and not IMAGE_ID.fullmatch(after):
@@ -146,7 +145,6 @@ class Coordinator:
             rows.sort(key=lambda row: row['id'])
         page = rows[:page_size]
         trace['elapsed_ms'] = round((perf_counter() - start) * 1000, 2)
-        self.catalog.record_query('browse', trace, round((perf_counter() - started) * 1000, 2))
         return {
             'records': page,
             'total': sum(reply['total'] for reply in replies),
@@ -184,17 +182,9 @@ class Coordinator:
 
     def status(self):
         """Describe the cluster: routes, feature models, node health, and counts."""
-        checked_at = time()
-        nodes = self.nodes.status()
-        self.catalog.record_nodes(nodes, checked_at)
-        dataset_counts = {}
-        for node in nodes:
-            for name, count in (node.get('datasets') or {}).items():
-                dataset_counts[name] = dataset_counts.get(name, 0) + count
         return {
             **self.catalog.describe(),
-            'dataset_counts': dataset_counts,
-            'nodes': nodes,
+            'nodes': self.nodes.status(),
             'coordinator_site': self.nodes.coordinator_site,
             'site_delay_ms': self.nodes.site_delay_ms,
             **self._model_options(),
@@ -251,7 +241,6 @@ class Coordinator:
 
     def search(self, body):
         """Run a Top-K similarity query, optionally measuring two control plans on the same input."""
-        started = perf_counter()
         k = integer(body.get('k', 8), 'Top-K', 1, 100)
         compare = body.get('compare') is True
         projection = projection_of(body, default='card' if compare else 'summary')
@@ -264,7 +253,6 @@ class Coordinator:
         delays = self.nodes.sample_delays(broadcast) if compare else None
         serial = body.get('serial') is True
         rows, trace = self._run_search(query, plan, projection, serial=serial, delays=delays)
-        elapsed = round((perf_counter() - started) * 1000, 2)
         trace['prepare_ms'] = prepare_ms
         if compare:
             broadcast_rows, broadcast_trace = self._run_search(
@@ -275,8 +263,6 @@ class Coordinator:
                 self._compare_search('horizontal', horizontal_rows, horizontal_trace, rows),
                 self._compare_search('optimized', rows, trace, rows),
             ]
-        operation = 'search_image' if 'image' in body else 'search_vector'
-        self.catalog.record_query(operation, trace, elapsed)
         return {'records': rows, 'k': k, 'model': model, 'dimension': vector.size, 'trace': trace}
 
     # -- write --------------------------------------------------------------

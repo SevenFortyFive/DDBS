@@ -1,287 +1,161 @@
 # 分布式图片向量数据库的逻辑结构
 
-项目从图库浏览、相似检索和图片维护的需求出发，先定义全局关系，再设计分片与局部数据库。应用通过协调节点访问统一的图库，按请求选择所需节点、数据行和列组。[演示操作](../README.md#课程演示)
+系统提供图库筛选、按编号读图、图片与向量检索，以及管理员入库维护和节点监控。业务验收见[需求分析](requirements-analysis.md)，操作步骤见[课程演示](../README.md#课程演示)。
 
-## DDB 分布式数据库设计
-
-### 应用需求与全局模式
-
-普通用户从全局图库浏览、筛选和检索图片。管理员还需要导入与维护图片、查看存储位置和数据库模式、核对查询优化效果。系统通过协调节点上的角色校验与结果投影提供这两个全局外模式。
-
-| 层级 | 实现 |
-| --- | --- |
-| 全局外模式 | 普通用户和管理员的页面与 API 字段投影。 |
-| 全局概念模式 | `global_schemas` 定义数据集、图片、文件、拍摄信息、向量、标签和修订关系。图片编号是全局关联键，节点本地分类和设备字典通过名称投影到全局关系。 |
-| 分片模式 | `fragmentation_rules` 描述 `images` 的水平分片规则，`fragments` 登记分片。文件、拍摄信息和向量按图片键垂直分解，随主记录放在同一节点。 |
-| 分配模式 | `fragment_allocations` 将逻辑分片映射到一个存储节点。 `placements` 记录数据集的写入分片，`dataset_routes` 记录查询必须覆盖的分片。 |
-| 局部概念模式 | 每个节点独立维护图片、文件、向量及字典等 11 张 SQLite 表。主表和依赖数据在同一个本地事务内写入。 |
-| 局部内模式 | 各节点使用独立的 SQLite 文件、B-tree 索引和 WAL。向量采用小端 `float32` BLOB。 |
-
-### 分片与分配
-
-| 策略 | 写入 | 按数据集查询 |
-| --- | --- | --- |
-| `hybrid` | 首次导入时确定该数据集的分片数，从已有分片较少的节点中分配，每个所选节点一个分片。按记录键哈希选取写入分片。 | 访问该数据集在 `dataset_routes` 中登记的分片。 |
-| `dataset` | 按相同的分配规则为每个数据集创建一个写入分片。 | 访问该数据集在 `dataset_routes` 中登记的分片。 |
-| `hash` | 每个节点固定一个分片，按记录键哈希分配。 | 广播到所有存储节点，再各自筛选数据集。 |
-
-导入用数据集名和请求 UUID 生成确定的记录键，图片编号为 `s<分片号>-<记录键>`。重试同一请求可定位原记录。协调节点先登记查询路由，再写入存储节点。修改数据集归属时，协调节点为新数据集登记原分片，图片编号和物理位置保持稳定。旧路由可以保留，存储节点继续按当前数据集字段筛选。每个分片由一个节点持有。
-
-### 局部数据库与进程
+## 进程与数据库模式
 
 ```mermaid
 flowchart TB
     Browser[浏览器] -->|HTTP API| Coordinator[协调节点]
-    Coordinator -->|模式与分片目录| Catalog[catalog.sqlite]
-    Coordinator -->|分发节点查询| Storage[存储节点 1 至 3]
-    Storage -->|各自读写| NodeDB[每节点独立的 SQLite 文件]
+    Coordinator -->|读取和维护分片目录| Catalog[catalog.sqlite]
+    Coordinator -->|按分片选择并调度| Storage[存储节点]
+    Storage -->|独立事务和读快照| NodeDB[每节点独立的 SQLite 文件]
 ```
 
-协调节点默认监听 `127.0.0.1:8760`，三个存储进程默认监听 `8761` 至 `8763`。默认数据库目录为 `.data/<strategy>/`。`run.py launch` 可指定 `--data-dir` 并等待当前版本的存储库就绪。SQLite 事务和读快照以单个数据库文件为边界。
+默认协调节点监听 `127.0.0.1:8760`，三个存储节点监听 `8761` 至 `8763`。数据目录默认为 `.data/<strategy>/`，可通过 `run.py launch --data-dir` 指定。
 
-管理员「数据库设计」页显示全局模式、分片规则与实际分配。「局部数据库」读取选定节点的列、主键、外键及索引，并显示实际 SQLite 文件、模式版本、日志模式和页大小。
-
-### 逻辑站点与模拟延迟
-
-协调节点固定在站点 1。`launch` 或 `coordinator` 的 `--node-sites` 按节点编号依次指定站点，每个节点属于一个站点。同站可以放多个节点。默认节点编号与站点编号一致。站点映射由协调进程配置，分片仍由目录中的节点分配决定。
-
-`--site-delay MIN_MS MAX_MS` 接受 0–500 毫秒的闭区间，默认 `0 0`。内部客户端对每次跨站请求抽取一个整数延迟，并在调用节点前等待一次，模拟往返通信附加开销。并行查询在各节点任务中分别等待，同站调用的附加延迟为 0。延迟计入协调端请求耗时，存储节点的本地 SQL 耗时单独记录。
-
-`GET /api/nodes` 返回 `coordinator_site`、`site_delay_ms` 和各节点的 `site`。管理员查询轨迹记录 `targeted_sites`、`cross_site_requests`，各节点项含 `simulated_delay_ms`。同一次优化对照为每个节点仅抽样一次，三个执行计划复用该抽样，实际等待只发生在各计划访问的节点上。
-
-## 应用设计
-
-### 应用定义
-
-| 应用 | 输入与结果 | 需要访问的关系 |
-| --- | --- | --- |
-| 图库浏览 | 数据集、类别等条件和分页游标。返回卡片、匹配总数和下一页游标。 | 主记录和分类字典，以及筛选条件涉及的列组。 |
-| 相似检索 | 查询图片或指定模型的向量、相同筛选条件及 Top-K。返回按相似度排序的卡片。 | 与浏览共用筛选。额外读取指定模型的向量用于评分。 |
-| 图片详情 | 图片编号，可选择向量模型。返回文件属性、标签、拍摄信息及向量。 | 由编号定位一个节点，连接对应的垂直列组。点击缩略图或原图链接读取文件内容。 |
-| 导入与维护 | 图片、数据集、类别及可选标签、拍摄信息。管理员可编辑或删除记录。 | 在所属节点同一事务更新图片与依赖数据，以版本号处理并发编辑。 |
-
-### 统一查询优化
-
-1. **水平裁剪**。浏览与相似检索均先在协调节点校验数据集等条件，按 `dataset_routes` 排除与选择条件不相容的分片，然后按分配表汇集到节点。单片在节点上使用 `i.shard = ?`，同一节点的多个分片使用 `IN`。查询无匹配分片时直接返回空结果。只剩一个分片时省去重构全局关系的并操作。即使同一节点有多个命中分片，也可直接采用该节点的有序结果。命中多个节点时，协调节点归并有序分页结果或局部 Top-K。
-2. **垂直投影和选择下推**。两个应用共用节点端的筛选 SQL 和 `card` 投影。只请求卡片字段且条件仅涉及主记录时，节点访问主记录及类别、数据集字典，省去文件、拍摄和标签列组的重构连接。ISO、日期和设备等条件使用对应列组参与筛选，文件方向和格式条件使用文件表属性。检索先筛出候选，再读取指定模型向量计算余弦相似度，最后组装局部 Top-K 的卡片。多个列组使用图片编号关联。
-3. **对照验证**。管理员可在同一检索上比较全节点广播加完整摘要、水平裁剪加完整摘要、水平裁剪加卡片投影。三种查询使用相同向量、条件和 Top-K。页面比较访问节点数、评分条数及实际 HTTP 回传正文，并核对结果编号顺序和分数（绝对容差 `1e-6`）。对照宜在数据稳定时执行，各次查询使用自己的节点读快照。
-
-### 公开接口
-
-| 公开 API | 作用 |
+| 模式 | 系统中的实现 |
 | --- | --- |
-| `GET /api/session`、`POST /api/session`、`DELETE /api/session` | 查看角色、用密码登录、退出管理员会话。 |
-| `GET /api/library` | 获取数据集和向量模型。 |
-| `GET /api/images`、`POST /api/search` | 浏览和检索。默认摘要为 `summary`，网页使用 `projection=card`。检索以 JSON 提交投影。管理员可在检索中设置 `compare: true`，同时返回优化对照。 |
-| `GET /api/images/{id}` | 读取图片详情与所选模型向量。管理员可读取存储位置和最多 20 条修订。 |
-| `GET /api/images/{id}/content`、`GET /api/images/{id}/thumbnail` | 读取原图、缩略图。 |
-| `POST /api/images/import` | 管理员每批导入 1–20 张图片，逐张返回结果。导入时提取特征与 EXIF，并生成缩略图。 |
+| 全局外模式 | 普通用户浏览、筛选、读详情和检索。管理员另有导入、编辑、删除、存储位置和数据库设计页。 |
+| 全局概念模式 | 以全局图片编号关联原图和模型向量。拍摄信息、标签、修订按图片编号关联，分类与设备按名称投影。定义见 `catalog.py` 的 `GLOBAL_RELATIONS`。 |
+| 分片模式 | `images` 按数据集、哈希或两者组合做水平分片。文件、向量和拍摄信息等列组按图片键垂直分解。 |
+| 分配模式 | `fragments.node_id` 记录分片的唯一属主，`dataset_shards` 记录数据集的写入候选和查询覆盖。 |
+| 局部模式 | 各节点使用同一套 11 张表。图片与依赖数据在所属节点本地事务中写入。SQLite 使用 B-tree 索引和 WAL，向量存为小端 `float32` BLOB。 |
+
+## 分片与请求流程
+
+| 策略 | 分配与写入 | 带数据集条件的查询 |
+| --- | --- | --- |
+| `hybrid` | 数据集首次导入时，按已有分片数从少到多选节点，每个所选节点分配一个分片。对记录键做 SHA-256，取前 8 字节（大端）对候选分片数取模。 | 按数据集读取已启用查询的分片，再按所属节点分组。 |
+| `dataset` | 按同一分配规则为每个数据集创建一个写入分片。 | 同上。 |
+| `hash` | 每节点一个固定分片，按记录键哈希取模。 | 向所有节点广播，各节点筛选数据集。 |
+
+- **导入与维护**。数据集名称与请求 UUID 生成稳定的记录键，图片编号 `s<分片号>-<记录键>` 用于重试与定位。协调节点在写入前登记查询覆盖。修改数据集时，为新数据集打开原分片上的查询覆盖，图片编号与存储位置沿用原值。保留旧覆盖时，节点仍按图片当前的数据集筛选。
+- **浏览与检索**。有数据集条件时先裁剪无关分片。节点共用筛选 SQL，卡片通常只读取图片主记录和分类、数据集字典。高级条件才读取相应列组。搜索对候选向量计算余弦相似度，再返回局部 Top-K。只访问一个节点时直接采用其排序结果，多节点时归并分页结果或全局 Top-K。
+- **详情与删除**。从编号解析分片，再通过 `fragments.node_id` 读取所属节点。详情按需加载元数据、向量和图像。更新使用 `revision` 检查并发编辑，删除在同一节点事务内级联清除依赖行。
+- **查询对照**。管理员可比较全节点广播加完整摘要、水平裁剪加完整摘要、水平裁剪加卡片投影。三个计划使用同一向量、筛选条件和 K，比较节点数、评分条数、回传正文大小和耗时，并校验结果顺序及得分（绝对容差 `1e-6`）。每个执行计划有自己的节点读快照，宜用稳定的数据做对照。
+
+### 节点监控和站点
+
+「数据库设计」页先显示各存储节点的在线状态、图片数、原图大小和 SQLite 页占用。离线节点不提供当次数据量，页面显示「—」。节点指标由存储节点当次读取，查询轨迹随管理员请求返回。分片分配、全局概念模式和指定节点的列、主键、外键及索引可展开查看。
+
+协调节点位于站点 1。存储节点默认以节点编号作为站点编号，`--node-sites` 可将多个存储节点放到同一站点。`--site-delay MIN_MS MAX_MS` 接受 0–500 毫秒，默认 `0 0`。每次跨站请求在协调端等待一次抽样的附加时延，本地 SQL 时间单独测量。同一次优化对照对每个节点共用一次抽样，只有访问该节点的执行计划才等待。
+
+## 接口
+
+| API | 作用 |
+| --- | --- |
+| `GET /api/session`、`POST /api/session`、`DELETE /api/session` | 查看角色、登录或退出管理员会话。 |
+| `GET /api/library` | 数据集与向量模型选项。 |
+| `GET /api/images`、`POST /api/search` | 浏览和检索。API 默认返回 `summary`，网页请求 `card`；管理员可在检索中设置 `compare: true`。 |
+| `GET /api/images/{id}` | 图片详情与指定模型的向量。管理员还可读存储位置和最近 20 条修订。 |
+| `GET /api/images/{id}/content`、`GET /api/images/{id}/thumbnail` | 读取原图或缩略图。 |
+| `POST /api/images/import` | 管理员每批导入 1–20 张，逐张返回结果。 |
 | `PATCH /api/images/{id}`、`DELETE /api/images/{id}` | 管理员修改或删除记录。并发版本冲突返回 HTTP 409。 |
-| `GET /api/nodes`、`GET /api/nodes/{id}/schema` | 管理员读取目录元数据、分片、节点状况和指定节点的真实 SQLite 模式。原有统计仍可通过 `GET /api/nodes` 的 `metadata` 读取。 |
-| `POST /api/demo`、`POST /api/demo/photos`、`GET /api/demo/photos` | 管理员导入合成或实拍数据，用户可读取实拍案例清单。 |
+| `GET /api/nodes` | 管理员读取实时 `nodes`、`shards`（`id` 和 `node_id`）、`datasets`（各自的 `write_shards` 和 `query_shards`）、`global_schemas`、当前 `fragmentation_rule`、策略、站点和模型选项。旧版 `metadata`、`dataset_inventory` 和 `dataset_counts` 已移除。 |
+| `GET /api/nodes/{id}/schema` | 管理员读取选定节点实际的 SQLite 模式、物理设置和索引。 |
+| `POST /api/demo`、`POST /api/demo/photos`、`GET /api/demo/photos` | 管理员导入合成或实拍数据，所有用户可读取实拍案例清单。 |
 
-管理员会话使用 `HttpOnly` Cookie。单独运行存储和协调进程时，需要为所有进程设置相同的 `VECTOR_DB_INTERNAL_TOKEN`，由至少 32 位随机字母、数字、下划线或连字符组成。`launch` 自动配置该值。
+管理员会话使用 `HttpOnly` Cookie。独立运行协调和存储进程时，需设置相同的 `VECTOR_DB_INTERNAL_TOKEN`（至少 32 位，由随机字母、数字、下划线或连字符组成）。`launch` 自动设置。
 
-检索按模型名和维度匹配向量。默认 `spatial-texture-v2` 为 386 维，兼容的经典模型为 208 维。启用 ResNet 后，可选择 512 维向量。`run.py launch --resnet` 会对已有库中缺失的向量补算，写入前核对原图摘要以避免覆盖并发替换后的数据。
+向量按模型名和维度匹配。默认模型为 386 维，经典模型为 208 维，启用 ResNet 后可选 512 维。`run.py launch --resnet` 会为已有图片补算缺失向量，写入前核对原图摘要。
 
 ## 代码组织
 
-| 路径 | 作用 |
+| 路径 | 职责 |
 | --- | --- |
-| [`run.py`](../run.py)、[`start.cmd`](../start.cmd)、[`stop.cmd`](../stop.cmd) | 集群启停与示例初始化。 |
-| [`vector_db/cluster/`](../vector_db/cluster/) | 协调查询、全局目录、分片路由与输入校验。 |
-| [`vector_db/storage/`](../vector_db/storage/) | 节点 SQL、关系模式、索引与迁移、节点读写及补算。 |
-| [`vector_db/network/`](../vector_db/network/) | API、角色会话、内部 HTTP 和节点客户端。 |
-| [`vector_db/images/`](../vector_db/images/)、[`vector_db/ranking.py`](../vector_db/ranking.py) | 图片特征、拍摄信息、示例及排序。 |
-| [`web/js/`](../web/js/) | 查询和展示、图片维护、数据库设计页、页面事件与会话。 |
-| [`tests/`](../tests/)、[`benchmark_vectors.py`](../benchmark_vectors.py) | 查询、迁移和接口验证、向量性能基准。 |
+| [`run.py`](../run.py)、[`start.cmd`](../start.cmd)、[`stop.cmd`](../stop.cmd) | 启停集群与导入示例。 |
+| [`vector_db/cluster/`](../vector_db/cluster/) | 校验请求、管理目录、选分片和归并结果。 |
+| [`vector_db/storage/`](../vector_db/storage/) | 节点表与索引、读写、迁移和补算。 |
+| [`vector_db/network/`](../vector_db/network/) | 会话权限、HTTP 和节点客户端。 |
+| [`vector_db/images/`](../vector_db/images/)、[`vector_db/ranking.py`](../vector_db/ranking.py) | 图像特征、拍摄信息、示例和排序。 |
+| [`web/js/`](../web/js/) | 浏览、检索、维护和节点界面。 |
+| [`tests/`](../tests/)、[`benchmark_vectors.py`](../benchmark_vectors.py) | 验证用例和向量性能基准。 |
 
 ## 数据库 E-R 图
 
-[可编辑 Draw.io 图集](database-design.drawio) 包含全局概念 E-R 图、协调目录库 E-R 图、单个存储节点 E-R 图和分片分配与查询路由图。表图显示主要字段和键，完整字段见下文。
+[Draw.io 图集](database-design.drawio)包含全局概念、协调目录库、存储节点和查询路由。下面的图按数据库边界展示主干关系，字段和索引见数据字典。
 
-### 协调目录库与跨库关系
+### 协调目录库
 
 ```mermaid
 erDiagram
-    direction TB
+    direction LR
+    DATABASE_NODES ||..o{ FRAGMENTS : "承载"
+    FRAGMENTS ||--o{ DATASET_SHARDS : "提供分片"
+    DATASETS ||--o{ DATASET_SHARDS : "登记路由"
+    FRAGMENTS ||..o{ IMAGES : "跨库分片归属"
     CONFIG {
         TEXT key PK
         TEXT value
     }
-    GLOBAL_SCHEMAS {
-        TEXT relation_name PK
-        TEXT columns_json
-        TEXT primary_key_json
-    }
-    FRAGMENTATION_RULES {
-        TEXT strategy PK
-        TEXT relation_name FK
-        TEXT keys_json
-    }
     DATABASE_NODES {
         INTEGER id PK
-        TEXT address
-        TEXT status
-    }
-    DATASETS {
-        TEXT name PK
-        TEXT created_at
     }
     FRAGMENTS {
         INTEGER id PK
-        TEXT strategy FK
-    }
-    FRAGMENT_ALLOCATIONS {
-        INTEGER fragment_id PK, FK
         INTEGER node_id FK
     }
-    NODE_STATISTICS {
-        INTEGER node_id PK, FK
-        REAL sampled_at
+    DATASETS {
+        TEXT name PK
     }
-    QUERY_STATISTICS {
-        INTEGER minute PK
-        TEXT operation PK
-        TEXT execution PK
-        INTEGER query_count
-    }
-    PLACEMENTS {
+    DATASET_SHARDS {
         TEXT dataset PK, FK
         INTEGER shard PK, FK
-    }
-    DATASET_ROUTES {
-        TEXT dataset PK, FK
-        INTEGER shard PK, FK
+        INTEGER write_enabled
+        INTEGER query_enabled
     }
     IMAGES {
-        INTEGER shard
+        INTEGER shard "位于独立存储库"
     }
-    GLOBAL_SCHEMAS ||..o{ FRAGMENTATION_RULES : "定义规则"
-    FRAGMENTATION_RULES ||..o{ FRAGMENTS : "形成分片"
-    FRAGMENTS ||--|| FRAGMENT_ALLOCATIONS : "登记分配"
-    DATABASE_NODES ||..o{ FRAGMENT_ALLOCATIONS : "承载分片"
-    DATABASE_NODES ||--o| NODE_STATISTICS : "保存最近样本"
-    DATASETS ||--o{ PLACEMENTS : "分配写入"
-    DATASETS ||--o{ DATASET_ROUTES : "登记查询"
-    FRAGMENTS ||--o{ PLACEMENTS : "写入分配"
-    FRAGMENTS ||--o{ DATASET_ROUTES : "查询路由"
-    FRAGMENTS ||..o{ IMAGES : "跨库分片归属"
 ```
 
-协调库内依赖由 SQLite 外键声明，应用在同一事务中创建每个逻辑分片与其唯一分配。`database_nodes.id` 对应进程启动配置中的编号。`images` 位于独立存储库，其 `shard` 与目录库的 `fragments.id` 由应用跨库关联。目录库和存储库通过数据集名称交换请求，存储库内部整型字典 ID 仅在各自数据库内有效。
+目录库内三条关系均有 SQLite 外键。跨库的 `images.shard` 与目录库的 `fragments.id` 由应用关联。节点编号来自启动配置，地址只由协调进程使用。目录与存储库通过数据集名称交换请求，存储库的整型字典 ID 只在各自数据库内有效。
 
-### 单个存储库
+### 存储节点的主干关系
 
 ```mermaid
 erDiagram
     direction TB
-    IMAGES {
-        TEXT id PK
-        INTEGER shard
-        INTEGER dataset_id FK
-        INTEGER category_id FK
-    }
-    DATASETS {
-        INTEGER id PK
-        TEXT name UK
-    }
-    CATEGORIES {
-        INTEGER id PK
-        TEXT name UK
-    }
-    IMAGE_FILES {
-        TEXT image_id PK, FK
-    }
-    IMAGE_CAPTURE {
-        TEXT image_id PK, FK
-        INTEGER camera_id FK
-        INTEGER lens_id FK
-    }
-    IMAGE_EMBEDDINGS {
-        TEXT image_id PK, FK
-        TEXT model PK
-    }
-    CAMERAS {
-        INTEGER id PK
-    }
-    LENSES {
-        INTEGER id PK
-    }
     DATASETS ||..o{ IMAGES : "收录"
     CATEGORIES ||..o{ IMAGES : "归类"
-    IMAGES ||--o| IMAGE_FILES : "包含文件"
-    IMAGES ||--o| IMAGE_CAPTURE : "包含拍摄记录"
-    IMAGES ||--o{ IMAGE_EMBEDDINGS : "包含模型向量"
-    CAMERAS |o..o{ IMAGE_CAPTURE : "相机"
-    LENSES |o..o{ IMAGE_CAPTURE : "镜头"
+    IMAGES ||--o| IMAGE_FILES : "关联原图"
+    IMAGES ||--o{ IMAGE_EMBEDDINGS : "关联模型向量"
 ```
+
+`images` 使用图片编号作主键。文件表以图片编号作主键和外键，向量表以图片编号与模型名作复合主键。文件与向量随图片级联删除。图按 SQLite 声明的基数绘制，正常导入会同时写入文件、向量和拍摄行。
+
+### 存储节点的扩展关系
 
 ```mermaid
 erDiagram
     direction TB
-    IMAGES {
-        TEXT id PK
-        INTEGER revision
-    }
-    TAGS {
-        INTEGER id PK
-        TEXT name UK
-    }
-    IMAGE_TAGS {
-        TEXT image_id PK, FK
-        INTEGER tag_id PK, FK
-    }
-    IMAGE_REVISIONS {
-        TEXT image_id PK, FK
-        INTEGER revision PK
-        TEXT action
-    }
-    IMAGES ||--o{ IMAGE_TAGS : "使用标签"
-    TAGS ||--o{ IMAGE_TAGS : "附着"
+    IMAGES ||--o| IMAGE_CAPTURE : "记录拍摄"
+    CAMERAS |o..o{ IMAGE_CAPTURE : "使用相机"
+    LENSES |o..o{ IMAGE_CAPTURE : "使用镜头"
+    IMAGES ||--o{ IMAGE_TAGS : "附加标签"
+    TAGS ||--o{ IMAGE_TAGS : "标记图片"
     IMAGES ||--o{ IMAGE_REVISIONS : "记录修订"
 ```
 
-图按 SQLite 约束展示基数。`image_files` 和 `image_capture` 的主键兼外键，保证每张图片至多有一行对应记录。应用在导入或拆表迁移时为每张图片写入这两行，即使没有 EXIF 也会生成 `source = 'none'` 的拍摄记录。图片删除触发 `image_files`、`image_capture`、`image_embeddings` 级联删除。相机和镜头可由多条拍摄记录共享，也可没有引用，删除图片时设备字典行保留。
+本组关系支持已上线的高级筛选、详情和修订查看。无 EXIF 的图片仍有一行 `source = 'none'` 的拍摄记录。删除图片时，相机、镜头和标签字典可供其他记录继续使用。
 
 ## 数据表和字段
 
-`PK` 表示主键，`FK` 表示 SQLite 声明的外键。复合主键以完整字段组保证唯一。下表中的可空性和约束以建表 SQL 为准。
+`PK` 表示主键，`FK` 表示同库 SQLite 外键。复合主键以完整字段组保证唯一。
 
-### 协调目录库的 11 张表
+### 协调目录库的 5 张表
 
-DDL 位于 [`vector_db/cluster/catalog.py`](../vector_db/cluster/catalog.py)。
+DDL 见 [`vector_db/cluster/catalog.py`](../vector_db/cluster/catalog.py)。
 
-| 表 | 字段 | SQLite 类型 | 约束与含义 |
-| --- | --- | --- | --- |
-| `config` | `key` | `TEXT` | PK。应用写入 `strategy`、`node_count` 两个配置键。 |
-| `config` | `value` | `TEXT` | 非空。策略名或字符串形式的节点数，启动时检查配置是否与已有目录兼容。 |
-| `global_schemas` | `relation_name` | `TEXT` | 非空 PK。跨节点逻辑关系名称。 |
-| `global_schemas` | `columns_json`、`primary_key_json` | `TEXT` | 非空有效 JSON。按顺序保存字段名和主键字段名。 |
-| `global_schemas` | `description` | `TEXT` | 非空。逻辑关系及其引用说明。 |
-| `fragmentation_rules` | `strategy` | `TEXT` | 非空 PK。取值 `hybrid`、`hash` 或 `dataset`。当前策略由 `config` 指定。 |
-| `fragmentation_rules` | `relation_name` | `TEXT` | 非空，FK → `global_schemas.relation_name`。三个策略均对 `images` 根关系分片。 |
-| `fragmentation_rules` | `fragment_type`、`keys_json`、`rule` | `TEXT` | 非空。分片类型、分片键的有效 JSON 和路由规则说明。 |
-| `fragments` | `id` | `INTEGER` | PK，值大于 0。逻辑分片编号。 |
-| `fragments` | `strategy` | `TEXT` | 非空，FK → `fragmentation_rules.strategy`。创建该分片的策略。 |
-| `database_nodes` | `id`、`address` | `INTEGER`、`TEXT` | 节点编号是大于 0 的 PK，地址来自启动配置，允许为空。 |
-| `database_nodes` | `status` | `TEXT` | 非空。取值为 `unknown`、`online` 或 `offline`，初始为 `unknown`。 |
-| `database_nodes` | `last_checked_at`、`last_error` | `REAL`、`TEXT` | 可空。最近检查的 Unix 时间戳（秒）与当次失败详情。 |
-| `fragment_allocations` | `fragment_id`、`node_id` | `INTEGER` | `fragment_id` 是 PK 和 FK → `fragments.id`，确保单分片只有一个节点。`node_id` 非空，FK → `database_nodes.id`。 |
-| `datasets` | `name` | `TEXT` | 非空 PK。目录库中用于分片规划和查询路由的名称。 |
-| `datasets` | `created_at` | `TEXT` | 可空。首次登记的 UTC 时间，旧目录迁入的数据集没有原登记时间。 |
-| `placements` | `dataset` | `TEXT` | 非空，PK 的一部分，FK → `datasets.name`。`hash` 模式直接使用所有固定分片。 |
-| `placements` | `shard` | `INTEGER` | 非空，PK 的一部分，FK → `fragments.id`。 |
-| `dataset_routes` | `dataset` | `TEXT` | 非空，PK 的一部分，FK → `datasets.name`。 |
-| `dataset_routes` | `shard` | `INTEGER` | 非空，PK 的一部分，FK → `fragments.id`，覆盖导入和改归属后应访问的分片。 |
-| `query_statistics` | `minute`、`operation`、`execution` | `INTEGER`、`TEXT`、`TEXT` | 非空，复合 PK。`minute` 为 Unix 秒时间戳整除 60，查询类型为 `browse`、`search_image` 或 `search_vector`，调度方式为 `parallel` 或 `serial`。 |
-| `query_statistics` | `query_count`、`node_requests` | `INTEGER` | 非空。成功查询次数和对应的节点 RPC 次数。 |
-| `query_statistics` | `total_ms`、`max_ms` | `REAL` | 非空。桶内查询耗时总和和最大值，单位毫秒。 |
-| `query_statistics` | `request_bytes`、`response_bytes` | `INTEGER` | 非空。桶内向节点下发和由节点回传的 HTTP 正文总字节数。 |
-| `node_statistics` | `node_id`、`sampled_at` | `INTEGER`、`REAL` | 节点编号是 PK 和 FK → `database_nodes.id`。采样 UNIX 时间戳以秒为单位，非空。 |
-| `node_statistics` | `records`、`image_bytes` | `INTEGER` | 非空。图片记录总数和原图总字节数。 |
-| `node_statistics` | `active_queries`、`completed_queries` | `INTEGER` | 可空。节点采样时的在途查询数，以及当前进程自启动以来处理完的内部浏览和检索请求数。 |
-| `node_statistics` | `database_bytes`、`disk_free_bytes` | `INTEGER` | 可空。SQLite 页占用和数据库所在卷可用空间，单位字节。 |
+| 表 | 字段 | 约束与含义 |
+| --- | --- | --- |
+| `config` | `key TEXT`、`value TEXT` | `key` 为 PK，`value` 非空。保存 `strategy`、`node_count`，启动时校验拓扑兼容。 |
+| `database_nodes` | `id INTEGER` | 大于 0 的 PK。节点编号按启动配置顺序登记。 |
+| `fragments` | `id INTEGER`、`node_id INTEGER` | `id` 为大于 0 的 PK，`node_id` 非空且 FK → `database_nodes.id`。 |
+| `datasets` | `name TEXT` | 非空且非空字符串的 PK。数据集名称也用于节点查询。 |
+| `dataset_shards` | `dataset TEXT`、`shard INTEGER` | 非空，组成复合 PK；分别 FK → `datasets.name`、`fragments.id`。 |
+| `dataset_shards` | `write_enabled INTEGER`、`query_enabled INTEGER` | 非空，取 0 或 1，默认 0，至少一项为 1。分别表示可选作导入分片和查询必须覆盖。 |
 
 ### 存储节点的 11 张表
 
@@ -377,12 +251,12 @@ DDL 与迁移位于 [`vector_db/storage/schema.py`](../vector_db/storage/schema.
 
 | 表 | DDL 中额外声明的索引列 | 用途 |
 | --- | --- | --- |
-| `fragmentation_rules`、`fragments`、`fragment_allocations`、`placements`、`dataset_routes` | `(relation_name)`、`(strategy)`、`(node_id)`、`(shard)`、`(shard)` | 支持目录父键反查、节点分片计数和分片规划。 |
+| `fragments`、`dataset_shards` | `(node_id)`、`(shard)` | 按节点统计分片，支持按分片反查数据集。 |
 | `images` | `(dataset_id, category_id, id)`、`(dataset_id, id)`、`(category_id, id)`、`(shard)` | 支持数据集、类别和分片筛选，以及按编号分页。 |
 | `image_tags` | `(tag_id, image_id)` | 从标签反查图片，复合主键支持从图片读取标签。 |
 | `image_capture` | `(captured_at, image_id)`、`(camera_id, image_id)`、`(lens_id)` | 支持拍摄时间和设备关联查询。 |
 | `cameras` | `(model COLLATE NOCASE)` | 支持忽略大小写的型号匹配。 |
 
-协调库和节点库都启用 WAL，日常连接启用外键。协调目录库当前版本为 **2**。从有旧目录表的版本 0 或 1 启动，先保存 `catalog.before-v2.sqlite`，再事务性迁移节点编号、分片编号、节点归属、写入分配及查询路由。版本 1 的数据集登记时间会一同迁移，版本 0 的数据集名称由已有路由和分配恢复。迁移前后的图片编号和存储节点文件沿用原值。协调库通过 `foreign_key_check` 后提交版本号。
+协调库和节点库都启用 WAL，日常连接启用外键。协调目录库当前版本为 **3**。升级版本 0–2 的旧目录库时，先保存 `catalog.before-v3.sqlite`，再在一个事务内迁移数据集、原分片编号与所属节点，并合并写入和查询路由。版本 0 的数据集名称由旧分配和路由恢复。旧登记时间和运行统计可从备份读取。哈希策略的查询覆盖由全部固定分片直接推导。迁移通过 `foreign_key_check` 后提交，失败时回滚。图片编号与存储文件路径沿用原值。
 
 节点库当前版本为 **4**。版本 0/1 的旧单表库先保存 `*.before-v2.sqlite` 并拆表，已有版本 2 或 3 的库保存 `*.before-v4.sqlite`。早于版本 3 的库从原图补算新版向量，无法解码的旧图保留已有数据和旧向量。为重建 SQLite 父表，节点迁移连接在事务开始前关闭外键强制检查，在提交前执行 `foreign_key_check`。发生异常时回滚该库，成功校验后写入版本号。

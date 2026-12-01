@@ -189,14 +189,10 @@ class StorageHTTP:
         return self.storage.add(request.read_json())
 
     def _list(self, request, params):
-        query = request.read_json()
-        with self.storage.query_workload():
-            return self.storage.list_records(query)
+        return self.storage.list_records(request.read_json())
 
     def _search(self, request, params):
-        query = request.read_json()
-        with self.storage.query_workload():
-            return self.storage.search(query)
+        return self.storage.search(request.read_json())
 
     def _record(self, request, path, params):
         image_id, separator, asset = path.partition('/')

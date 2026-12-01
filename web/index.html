@@ -109,37 +109,13 @@
 
         <section id="page-nodes" class="page" hidden>
           <section class="panel route-panel">
-            <div class="section-heading"><h2>应用需求与全局外模式</h2><button id="refresh-nodes" class="button secondary">刷新</button></div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th scope="col">角色</th><th scope="col">可查看的数据</th><th scope="col">可执行的操作</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">普通用户</th><td class="catalog-wrap">原图、缩略图、数据集、分类、标签、拍摄信息、向量与相似度</td><td class="catalog-wrap">浏览和筛选图库，以图搜图，按向量检索</td></tr>
-                  <tr><th scope="row">管理员</th><td class="catalog-wrap">图库数据、存储位置、数据库模式、查询计划和修订历史</td><td class="catalog-wrap">导入与维护图片，查看分片分配和查询优化对照</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-          <section class="panel route-panel">
-            <h2>全局概念模式</h2>
-            <div id="global-schemas" class="table-wrap"></div>
+            <div class="section-heading"><h2>节点状态与数据量</h2><button id="refresh-nodes" class="button secondary">刷新</button></div>
+            <p id="site-topology" class="subtle"></p>
+            <div id="node-volume" class="table-wrap"></div>
           </section>
           <section class="panel route-panel">
             <h2>分片与分配</h2>
-            <p class="subtle">水平分片决定图片所在的逻辑分片。垂直分解按图片主键组织不同用途的列组。</p>
-            <div id="fragmentation-rules" class="table-wrap"></div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th scope="col">垂直列组</th><th scope="col">关系</th><th scope="col">何时访问</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">图片标识与分类</th><td><code>images</code> 和数据集、类别字典</td><td>筛选、结果卡片、详情</td></tr>
-                  <tr><th scope="row">向量</th><td><code>image_embeddings</code></td><td>在过滤后的候选上评分，或在详情中读取选定模型向量</td></tr>
-                  <tr><th scope="row">文件属性与内容</th><td><code>image_files</code></td><td>筛选格式、方向，加载完整摘要，或单独读取原图和缩略图</td></tr>
-                  <tr><th scope="row">拍摄信息、标签与修订</th><td><code>image_capture</code>、<code>image_tags</code>、<code>image_revisions</code></td><td>按条件读取拍摄信息和标签，完整摘要或详情按需重构</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>数据集路由</h3>
+            <p id="fragmentation-rule" class="subtle"></p>
             <div id="routes" class="table-wrap"></div>
             <details class="schema-details"><summary>全部逻辑分片和所属节点</summary>
               <div id="fragment-allocations" class="table-wrap"></div>
@@ -147,7 +123,6 @@
           </section>
           <section class="panel route-panel">
             <h2>局部数据库</h2>
-            <p id="site-topology" class="subtle"></p>
             <div class="field-grid schema-selectors">
               <label class="field">存储节点 <select id="schema-node" disabled></select></label>
               <label class="field">局部关系 <select id="schema-table" disabled></select></label>
@@ -161,6 +136,9 @@
                 <div id="schema-indexes" class="table-wrap"></div>
               </details>
             </div>
+            <details class="schema-details"><summary>全局概念模式</summary>
+              <div id="global-schemas" class="table-wrap"></div>
+            </details>
           </section>
         </section>
       </div>

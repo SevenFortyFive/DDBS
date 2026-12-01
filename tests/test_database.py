@@ -19,7 +19,7 @@ import sqlite3
 import numpy as np
 from PIL import Image, TiffImagePlugin
 
-from vector_db.cluster.catalog import Catalog
+from vector_db.cluster.catalog import CATALOG_VERSION, Catalog
 from vector_db.cluster.coordinator import Coordinator
 from vector_db.errors import Problem
 from vector_db.images.demo import PHOTO_DIR, photo_manifest, photo_token
@@ -111,6 +111,10 @@ class CatalogTests(TestCase):
             shard, node = hashed.place('A', 'd' * 32, 1)
             self.assertIn(shard, (1, 2, 3))
             self.assertEqual(hashed.query_plan('A'), {1: None, 2: None, 3: None})
+            self.assertEqual(hashed.describe()['datasets']['A'],
+                             {'write_shards': [1, 2, 3], 'query_shards': [1, 2, 3]})
+            with database(hashed.path) as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM dataset_shards').fetchone()[0], 0)
 
     def test_catalog_migration_preserves_fragment_ids_and_routes(self):
         for version in (0, 1):
@@ -134,21 +138,62 @@ class CatalogTests(TestCase):
                         db.execute(f'CREATE TABLE {table}({dataset_column}, {shard_column}, PRIMARY KEY(dataset, shard))')
                     db.execute("INSERT INTO placements VALUES ('Photos', 7)")
                     db.execute("INSERT INTO dataset_routes VALUES ('Photos', 7), ('Archive', 9), ('Archive', 7)")
-                addresses = ['http://node-1', 'http://node-2']
-                catalog = Catalog(path, 'hybrid', 2, addresses=addresses)
+                catalog = Catalog(path, 'hybrid', 2)
                 self.assertEqual(catalog.place('Photos', 'a' * 32, 2), (7, 2))
                 self.assertEqual(catalog.locate(9), 1)
                 self.assertEqual(catalog.query_plan('Archive'), {2: [7], 1: [9]})
-                description = Catalog(path, 'hybrid', 2, addresses=addresses).describe()
-                self.assertEqual(description['metadata']['fragment_allocations'],
-                                 [{'fragment_id': 7, 'node_id': 2}, {'fragment_id': 9, 'node_id': 1}])
-                self.assertEqual(description['dataset_inventory']['Photos']['created_at'],
-                                 '2026-01-01' if version == 1 else None)
+                description = Catalog(path, 'hybrid', 2).describe()
+                self.assertEqual(description['shards'], [{'id': 7, 'node_id': 2}, {'id': 9, 'node_id': 1}])
+                self.assertEqual(description['datasets']['Photos'], {'write_shards': [7], 'query_shards': [7]})
                 with database(path) as db:
-                    self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0], 2)
+                    self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0], CATALOG_VERSION)
                     self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
-                with database(path.with_name('catalog.before-v2.sqlite')) as backup:
+                with database(path.with_name('catalog.before-v3.sqlite')) as backup:
                     self.assertEqual(backup.execute('SELECT node FROM shards WHERE id = 7').fetchone()[0], 2)
+
+    def test_v2_migration_preserves_write_only_and_query_only_shards(self):
+        with TemporaryDirectory(prefix='vector-catalog-') as directory:
+            path = Path(directory) / 'catalog.sqlite'
+            with database(path) as db:
+                db.executescript('''
+                    PRAGMA user_version=2;
+                    CREATE TABLE global_schemas(relation_name TEXT PRIMARY KEY);
+                    CREATE TABLE fragmentation_rules(strategy TEXT PRIMARY KEY, relation_name TEXT REFERENCES global_schemas);
+                    CREATE TABLE database_nodes(id INTEGER PRIMARY KEY);
+                    CREATE TABLE fragments(id INTEGER PRIMARY KEY, strategy TEXT REFERENCES fragmentation_rules);
+                    CREATE TABLE fragment_allocations(fragment_id INTEGER PRIMARY KEY REFERENCES fragments,
+                                                       node_id INTEGER REFERENCES database_nodes);
+                    CREATE TABLE datasets(name TEXT PRIMARY KEY, created_at TEXT);
+                    CREATE TABLE placements(dataset TEXT REFERENCES datasets, shard INTEGER REFERENCES fragments);
+                    CREATE TABLE dataset_routes(dataset TEXT REFERENCES datasets, shard INTEGER REFERENCES fragments);
+                    CREATE TABLE node_statistics(node_id INTEGER REFERENCES database_nodes);
+                    CREATE TABLE query_statistics(query_count INTEGER);
+                    INSERT INTO global_schemas VALUES ('images');
+                    INSERT INTO fragmentation_rules VALUES ('hybrid', 'images');
+                    INSERT INTO database_nodes VALUES (1), (2);
+                    INSERT INTO fragments VALUES (4, 'hybrid'), (5, 'hybrid');
+                    INSERT INTO fragment_allocations VALUES (4, 1), (5, 2);
+                    INSERT INTO datasets VALUES ('Photos', '2026-01-01'), ('Moved', NULL), ('Empty', NULL);
+                    INSERT INTO placements VALUES ('Photos', 4), ('Photos', 5);
+                    INSERT INTO dataset_routes VALUES ('Photos', 4), ('Moved', 5);
+                    INSERT INTO query_statistics VALUES (42);
+                ''')
+            catalog = Catalog(path, 'hybrid', 2)
+            self.assertEqual(catalog.describe()['datasets'], {
+                'Empty': {'write_shards': [], 'query_shards': []},
+                'Moved': {'write_shards': [], 'query_shards': [5]},
+                'Photos': {'write_shards': [4, 5], 'query_shards': [4]},
+            })
+            self.assertEqual(catalog.query_plan('Photos'), {1: [4]})
+            catalog.extend_route('Photos', 5)
+            self.assertEqual(Catalog(path, 'hybrid', 2).query_plan('Photos'), {1: [4], 2: [5]})
+            with database(path) as db:
+                tables = db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+                self.assertEqual({row['name'] for row in tables},
+                                 {'config', 'database_nodes', 'fragments', 'datasets', 'dataset_shards'})
+                self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
+            with database(path.with_name('catalog.before-v3.sqlite')) as backup:
+                self.assertEqual(backup.execute('SELECT query_count FROM query_statistics').fetchone()[0], 42)
 
 
 class RankingTests(TestCase):
@@ -229,45 +274,39 @@ class ClusterTests(TestCase):
 
         nodes = NodeClient(urls, in_memory_rpc)
         self.addCleanup(nodes.close)
-        catalog = Catalog(self.root / 'catalog.sqlite', 'hybrid', len(urls), addresses=urls)
+        catalog = Catalog(self.root / 'catalog.sqlite', 'hybrid', len(urls))
         self.app = CoordinatorHTTP(Coordinator(catalog, nodes), Path('web'), Access('测试管理员', self.internal, 8760))
 
     def call(self, method, path, body=None, raw=False):
         return request(self.app, method, path, body, raw, headers=bearer(self.internal))
 
-    def test_management_metadata_records_real_queries_and_node_health(self):
+    def test_management_reports_query_traces_and_live_node_health(self):
         record = self.ingest(jpeg())['record']
         detail = self.call('GET', f'/api/images/{record["id"]}')
         browse = self.call('GET', '/api/images?dataset=Photos')['trace']
         search = self.call('POST', '/api/search', {'vector': detail['embedding'], 'serial': True})['trace']
-        request(self.app, 'GET', '/api/images?dataset=Missing')
         with self.assertRaises(Problem) as denied:
             request(self.app, 'GET', '/api/nodes')
         self.assertEqual(denied.exception.status, 403)
 
-        metadata = self.call('GET', '/api/nodes')['metadata']
-        self.assertIn('images', {row['relation_name'] for row in metadata['global_schemas']})
-        self.assertEqual([row['strategy'] for row in metadata['fragmentation_rules'] if row['active']], ['hybrid'])
-        self.assertEqual(metadata['fragments'], [{'id': record['shard'], 'strategy': 'hybrid'}])
-        queries = {row['operation']: row for row in metadata['query_statistics']}
-        self.assertEqual(queries['browse']['query_count'], 2)
-        self.assertEqual(queries['browse']['node_requests'], 1)
-        self.assertGreater(queries['browse']['queries_per_minute'], 0)
-        for operation, trace in (('browse', browse), ('search_vector', search)):
-            self.assertEqual(queries[operation]['execution'], trace['execution'])
+        status = self.call('GET', '/api/nodes')
+        self.assertIn('images', {row['relation_name'] for row in status['global_schemas']})
+        self.assertEqual(status['strategy'], 'hybrid')
+        self.assertEqual(status['shards'], [{'id': record['shard'], 'node_id': record['node']}])
+        for trace in (browse, search):
             for field in ('request_bytes', 'response_bytes'):
                 self.assertGreater(trace[field], 0)
-                self.assertEqual(queries[operation][field], trace[field])
                 self.assertEqual(trace[field], sum(node[field] for node in trace['nodes']))
-        sample = metadata['node_statistics'][0]
-        self.assertEqual(sample['completed_queries'], 2)
-        self.assertEqual(sample['active_queries'], 0)
+        sample = status['nodes'][0]
+        self.assertTrue(sample['online'])
+        self.assertEqual(sample['records'], 1)
         self.assertGreater(sample['database_bytes'], sample['image_bytes'])
+        self.assertEqual(status['nodes'][1]['records'], 0)
 
         self.nodes.pop('http://node-1')
-        offline = self.call('GET', '/api/nodes')['metadata']
-        self.assertEqual(offline['database_nodes'][0]['status'], 'offline')
-        self.assertEqual(offline['node_statistics'][0], sample)
+        offline = self.call('GET', '/api/nodes')['nodes'][0]
+        self.assertFalse(offline['online'])
+        self.assertNotIn('records', offline)
 
     def test_gallery_projection_keeps_filters_and_cursor_pagination(self):
         first = self.ingest(jpeg())['record']
@@ -312,9 +351,6 @@ class ClusterTests(TestCase):
         self.assertTrue(all(plan['same_results'] for plan in trace['comparison']))
         self.assertTrue(all(plan['scored'] == 1 for plan in trace['comparison']))
         self.assertLess(optimized['response_bytes'], horizontal['response_bytes'])
-        query_stats = self.call('GET', '/api/nodes')['metadata']['query_statistics']
-        self.assertEqual(query_stats[0]['query_count'], 2)
-
         self.nodes.pop('http://node-2')
         public = request(self.app, 'POST', '/api/search', {**body, 'compare': True, 'projection': 'card'})
         self.assertEqual(public['records'][0]['id'], record['id'])
@@ -522,10 +558,9 @@ class ClusterTests(TestCase):
         self.assertEqual([row['revision'] for row in detail['history']], [2, 1])
         self.assertEqual(detail['history'][0]['changed_fields'], ['dataset', 'tags'])
         self.assertEqual(set(detail['history'][1]['snapshot']['tags']), {'水边', '远景'})
-        inventory = self.call('GET', '/api/nodes')
-        self.assertEqual(inventory['dataset_inventory']['Archive']['write_shards'], [first['shard']])
-        self.assertEqual(inventory['dataset_inventory']['Moved']['write_shards'], [])
-        self.assertEqual(inventory['datasets']['Moved'][0]['shard'], first['shard'])
+        inventory = self.call('GET', '/api/nodes')['datasets']
+        self.assertEqual(inventory['Archive']['write_shards'], [first['shard']])
+        self.assertEqual(inventory['Moved'], {'write_shards': [], 'query_shards': [first['shard']]})
         self.call('DELETE', path + '?expected_revision=2')
         with database(self.root / f'node-{second["node"]}.sqlite') as db:
             self.assertEqual(db.execute('SELECT count(*) FROM categories').fetchone()[0], 1)
@@ -625,7 +660,6 @@ class ClusterTests(TestCase):
         self.assertEqual(by_vector['records'][0]['id'], record['id'])
         status = self.call('GET', '/api/nodes')
         self.assertEqual(status['models'][RESNET_MODEL], 512)
-        self.assertEqual(status['nodes'][record['node'] - 1]['indexed_by_model'][RESNET_MODEL], 1)
 
     def test_resnet_backfill_preserves_classic_vectors_and_revision(self):
         record = self.ingest(jpeg())['record']
@@ -703,13 +737,12 @@ class ClusterTests(TestCase):
         self.assertEqual(empty['records'], [])
         self.expect_status(503, 'POST', '/api/search', query)
 
-    def test_status_reports_dataset_counts_and_storage_location(self):
+    def test_status_reports_node_counts_and_storage_location(self):
         first = self.ingest(jpeg())['record']
         self.ingest(jpeg('Other'), dataset='Other')
 
         status = self.call('GET', '/api/nodes')
-        self.assertEqual(status['dataset_counts'], {'Photos': 1, 'Other': 1})
-        self.assertEqual(status['nodes'][0]['datasets'], {'Photos': 1})
+        self.assertEqual([node['records'] for node in status['nodes']], [1, 1, 0])
         self.assertRegex(first['database'], r'^node-\d\.sqlite$')
         self.assertEqual(self.call('GET', f'/api/images/{first["id"]}')['database'], first['database'])
 

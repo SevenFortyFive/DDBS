@@ -142,15 +142,13 @@ class NodeClient:
 
     def _status(self, node):
         """Read one node's statistics, reporting the reason when it is offline."""
-        start = perf_counter()
         try:
             info = self._request(node, 'GET', '/internal/stats')
             if info.get('node') != node:
                 raise Problem(503, f'节点地址返回编号 {info.get("node")}，预期为 {node}')
         except Problem as error:
             return {'node': node, 'site': self._sites[node], 'online': False, 'error': error.message}
-        return {**info, 'site': self._sites[node],
-                'online': True, 'latency_ms': round((perf_counter() - start) * 1000, 1)}
+        return {**info, 'site': self._sites[node], 'online': True}
 
     def status(self):
         """Read every node's statistics in parallel."""
