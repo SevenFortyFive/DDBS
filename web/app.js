@@ -4,3 +4,8 @@
  */
 
 import './js/main.js';
+
+// The classroom recording controls are opt-in and use the same live application.
+if (new URLSearchParams(location.search).get('demo') === 'record') {
+  import('./js/classroom-recorder.js');
+}

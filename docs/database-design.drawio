@@ -498,7 +498,7 @@
         <mxCell id="page-title" value="分片分配与查询路由" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;fontSize=36;fontColor=#114B34;fontStyle=1;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="70" y="44" width="1440" height="45" />
         </mxCell>
-        <mxCell id="page-summary" value="混合分片先按数据集规划候选分片，再按记录键选择写入分片。" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#4A6257;fontStyle=0;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+        <mxCell id="page-summary" value="混合策略复用已登记的导入分片，新记录键按数据集候选分片哈希选片。" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#4A6257;fontStyle=0;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="70" y="99" width="1440" height="27" />
         </mxCell>
         <mxCell id="page-footer" value="全库查询或使用 hash 策略时请求发往所有节点。节点根据请求条件筛选，协调节点汇总检索结果。" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#4A6257;fontStyle=0;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">

@@ -1,0 +1,260 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="500" viewBox="0 0 1440 500" role="img" aria-labelledby="diagram-title diagram-description">
+  <title id="diagram-title">单个存储节点 E-R 图</title>
+  <desc id="diagram-description">节点内的十一张表按本地外键关联，图片主记录、文件、向量及其他依赖行同节点存储。</desc>
+  <g id="relationships">
+    <polyline points="259,64 306,64 306,102 371,102" stroke="#628375" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="262.0" y="36" width="22" height="22" fill="#FFFFFF" rx="6" />
+    <text x="273" y="52" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">1</text>
+    <rect x="320.5" y="72" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="342" y="88" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..*</text>
+    <polyline points="259,165 371,165" stroke="#628375" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="264.0" y="138" width="22" height="22" fill="#FFFFFF" rx="6" />
+    <text x="275" y="154" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">1</text>
+    <rect x="319.5" y="138" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="341" y="154" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..*</text>
+    <polyline points="259,322 311,322 311,345 371,345" stroke="#628375" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="263.5" y="294" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="285" y="310" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..1</text>
+    <rect x="324.5" y="314" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="346" y="330" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..*</text>
+    <polyline points="259,435 307,435 307,414 371,414" stroke="#628375" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="264.5" y="439" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="286" y="455" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..1</text>
+    <rect x="322.5" y="422" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="344" y="438" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..*</text>
+    <polyline points="528,238 528,309" stroke="#628375" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="534.0" y="246" width="22" height="22" fill="#FFFFFF" rx="6" />
+    <text x="545" y="262" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">1</text>
+    <rect x="533.5" y="278" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="555" y="294" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..1</text>
+    <polyline points="685,81 729,81 729,67 815,67" stroke="#628375" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="688.0" y="53" width="22" height="22" fill="#FFFFFF" rx="6" />
+    <text x="699" y="69" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">1</text>
+    <rect x="766.5" y="37" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="788" y="53" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..1</text>
+    <polyline points="685,109 764,109 764,189 815,189" stroke="#628375" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="691.0" y="91" width="22" height="22" fill="#FFFFFF" rx="6" />
+    <text x="702" y="107" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">1</text>
+    <rect x="769.5" y="159" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="791" y="175" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..*</text>
+    <polyline points="685,160 731,160 731,340 815,340" stroke="#628375" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="689.0" y="133" width="22" height="22" fill="#FFFFFF" rx="6" />
+    <text x="700" y="149" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">1</text>
+    <rect x="767.5" y="311" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="789" y="327" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..*</text>
+    <polyline points="685,216 699,216 699,446 815,446" stroke="#628375" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="693.0" y="190" width="22" height="22" fill="#FFFFFF" rx="6" />
+    <text x="704" y="206" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">1</text>
+    <rect x="766.5" y="417" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="788" y="433" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..*</text>
+    <polyline points="1249,340 1169,340" stroke="#628375" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="1223.0" y="313" width="22" height="22" fill="#FFFFFF" rx="6" />
+    <text x="1234" y="329" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">1</text>
+    <rect x="1173.5" y="313" width="43" height="22" fill="#FFFFFF" rx="6" />
+    <text x="1195" y="329" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" text-anchor="middle">0..*</text>
+  </g>
+  <g id="entities">
+    <g id="table-datasets">
+      <rect x="15" y="12" width="244" height="92" fill="#FFFFFF" rx="10" />
+      <rect x="15" y="12" width="244" height="42" fill="#EAF4ED" rx="10" />
+      <rect x="15" y="44" width="244" height="10" fill="#EAF4ED" />
+      <text x="28" y="31" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">datasets</text>
+      <text x="29" y="47" fill="#526A60" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">数据集</text>
+      <rect x="27" y="58" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="43.0" y="70" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK</text>
+      <text x="87" y="71" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">id</text>
+      <rect x="16" y="77" width="242" height="23" fill="#F3F8F5" />
+      <rect x="27" y="81" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="43.0" y="93" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">UK</text>
+      <text x="87" y="94" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">name</text>
+      <rect x="15" y="12" width="244" height="92" fill="none" stroke="#BCD0C4" stroke-width="1.5" rx="10" />
+    </g>
+    <g id="table-categories">
+      <rect x="15" y="119" width="244" height="92" fill="#FFFFFF" rx="10" />
+      <rect x="15" y="119" width="244" height="42" fill="#EAF4ED" rx="10" />
+      <rect x="15" y="151" width="244" height="10" fill="#EAF4ED" />
+      <text x="28" y="138" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">categories</text>
+      <text x="29" y="154" fill="#526A60" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">类别字典</text>
+      <rect x="27" y="165" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="43.0" y="177" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK</text>
+      <text x="87" y="178" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">id</text>
+      <rect x="16" y="184" width="242" height="23" fill="#F3F8F5" />
+      <rect x="27" y="188" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="43.0" y="200" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">UK</text>
+      <text x="87" y="201" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">name</text>
+      <rect x="15" y="119" width="244" height="92" fill="none" stroke="#BCD0C4" stroke-width="1.5" rx="10" />
+    </g>
+    <g id="table-cameras">
+      <rect x="15" y="277" width="244" height="92" fill="#FFFFFF" rx="10" />
+      <rect x="15" y="277" width="244" height="42" fill="#EAF4ED" rx="10" />
+      <rect x="15" y="309" width="244" height="10" fill="#EAF4ED" />
+      <text x="28" y="296" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">cameras</text>
+      <text x="29" y="312" fill="#526A60" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">相机字典</text>
+      <rect x="27" y="323" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="43.0" y="335" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK</text>
+      <text x="87" y="336" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">id</text>
+      <rect x="16" y="342" width="242" height="23" fill="#F3F8F5" />
+      <text x="29" y="359" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">make · model</text>
+      <rect x="15" y="277" width="244" height="92" fill="none" stroke="#BCD0C4" stroke-width="1.5" rx="10" />
+    </g>
+    <g id="table-lenses">
+      <rect x="15" y="391" width="244" height="92" fill="#FFFFFF" rx="10" />
+      <rect x="15" y="391" width="244" height="42" fill="#EAF4ED" rx="10" />
+      <rect x="15" y="423" width="244" height="10" fill="#EAF4ED" />
+      <text x="28" y="410" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">lenses</text>
+      <text x="29" y="426" fill="#526A60" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">镜头字典</text>
+      <rect x="27" y="437" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="43.0" y="449" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK</text>
+      <text x="87" y="450" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">id</text>
+      <rect x="16" y="456" width="242" height="23" fill="#F3F8F5" />
+      <text x="29" y="473" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">make · model</text>
+      <rect x="15" y="391" width="244" height="92" fill="none" stroke="#BCD0C4" stroke-width="1.5" rx="10" />
+    </g>
+    <g id="table-images">
+      <rect x="371" y="54" width="314" height="184" fill="#FFFFFF" rx="10" />
+      <rect x="371" y="54" width="314" height="42" fill="#087445" rx="10" />
+      <rect x="371" y="86" width="314" height="10" fill="#087445" />
+      <text x="384" y="73" fill="#FFFFFF" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">images</text>
+      <text x="385" y="89" fill="#D7F2E4" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">图片主记录</text>
+      <rect x="383" y="100" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="399.0" y="112" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK</text>
+      <text x="443" y="113" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">id</text>
+      <text x="672" y="112" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <rect x="372" y="119" width="312" height="23" fill="#F3F8F5" />
+      <text x="385" y="136" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">shard</text>
+      <text x="672" y="135" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">integer</text>
+      <text x="385" y="159" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">filename</text>
+      <text x="672" y="158" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <rect x="372" y="165" width="312" height="23" fill="#F3F8F5" />
+      <rect x="383" y="169" width="32" height="15" fill="#FAEEE5" rx="4" />
+      <text x="399.0" y="181" fill="#93431C" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">FK</text>
+      <text x="443" y="182" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">dataset_id</text>
+      <text x="672" y="181" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">integer</text>
+      <rect x="383" y="192" width="32" height="15" fill="#FAEEE5" rx="4" />
+      <text x="399.0" y="204" fill="#93431C" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">FK</text>
+      <text x="443" y="205" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">category_id</text>
+      <text x="672" y="204" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">integer</text>
+      <rect x="372" y="211" width="312" height="23" fill="#F3F8F5" />
+      <text x="385" y="228" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">revision</text>
+      <text x="672" y="227" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">integer</text>
+      <rect x="371" y="54" width="314" height="184" fill="none" stroke="#087445" stroke-width="1.5" rx="10" />
+    </g>
+    <g id="table-image_capture">
+      <rect x="371" y="309" width="314" height="161" fill="#FFFFFF" rx="10" />
+      <rect x="371" y="309" width="314" height="42" fill="#EAF4ED" rx="10" />
+      <rect x="371" y="341" width="314" height="10" fill="#EAF4ED" />
+      <text x="384" y="328" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">image_capture</text>
+      <text x="385" y="344" fill="#526A60" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">拍摄信息</text>
+      <rect x="383" y="355" width="51" height="15" fill="#D6EDE0" rx="4" />
+      <text x="408.5" y="367" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK/FK</text>
+      <text x="443" y="368" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">image_id</text>
+      <text x="672" y="367" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <rect x="372" y="374" width="312" height="23" fill="#F3F8F5" />
+      <rect x="383" y="378" width="32" height="15" fill="#FAEEE5" rx="4" />
+      <text x="399.0" y="390" fill="#93431C" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">FK</text>
+      <text x="443" y="391" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">camera_id</text>
+      <text x="672" y="390" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">integer</text>
+      <rect x="383" y="401" width="32" height="15" fill="#FAEEE5" rx="4" />
+      <text x="399.0" y="413" fill="#93431C" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">FK</text>
+      <text x="443" y="414" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">lens_id</text>
+      <text x="672" y="413" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">integer</text>
+      <rect x="372" y="420" width="312" height="23" fill="#F3F8F5" />
+      <text x="385" y="437" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">captured_at</text>
+      <text x="672" y="436" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <text x="385" y="460" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">source</text>
+      <text x="672" y="459" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <rect x="371" y="309" width="314" height="161" fill="none" stroke="#BCD0C4" stroke-width="1.5" rx="10" />
+    </g>
+    <g id="table-image_files">
+      <rect x="815" y="8" width="354" height="115" fill="#FFFFFF" rx="10" />
+      <rect x="815" y="8" width="354" height="42" fill="#EAF4ED" rx="10" />
+      <rect x="815" y="40" width="354" height="10" fill="#EAF4ED" />
+      <text x="828" y="27" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">image_files</text>
+      <text x="829" y="43" fill="#526A60" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">原图与缩略图</text>
+      <rect x="827" y="54" width="51" height="15" fill="#D6EDE0" rx="4" />
+      <text x="852.5" y="66" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK/FK</text>
+      <text x="887" y="67" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">image_id</text>
+      <text x="1156" y="66" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <rect x="816" y="73" width="352" height="23" fill="#F3F8F5" />
+      <text x="829" y="90" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">content</text>
+      <text x="1156" y="89" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">blob</text>
+      <text x="829" y="113" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">thumbnail</text>
+      <text x="1156" y="112" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">blob</text>
+      <rect x="815" y="8" width="354" height="115" fill="none" stroke="#BCD0C4" stroke-width="1.5" rx="10" />
+    </g>
+    <g id="table-image_embeddings">
+      <rect x="815" y="134" width="354" height="138" fill="#FFFFFF" rx="10" />
+      <rect x="815" y="134" width="354" height="42" fill="#087445" rx="10" />
+      <rect x="815" y="166" width="354" height="10" fill="#087445" />
+      <text x="828" y="153" fill="#FFFFFF" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">image_embeddings</text>
+      <text x="829" y="169" fill="#D7F2E4" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">按模型保存向量</text>
+      <rect x="827" y="180" width="51" height="15" fill="#D6EDE0" rx="4" />
+      <text x="852.5" y="192" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK/FK</text>
+      <text x="887" y="193" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">image_id</text>
+      <text x="1156" y="192" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <rect x="816" y="199" width="352" height="23" fill="#F3F8F5" />
+      <rect x="827" y="203" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="843.0" y="215" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK</text>
+      <text x="887" y="216" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">model</text>
+      <text x="1156" y="215" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <text x="829" y="239" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">dimension</text>
+      <text x="1156" y="238" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">integer</text>
+      <rect x="816" y="245" width="352" height="23" fill="#F3F8F5" />
+      <text x="829" y="262" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">vector</text>
+      <text x="1156" y="261" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">blob</text>
+      <rect x="815" y="134" width="354" height="138" fill="none" stroke="#087445" stroke-width="1.5" rx="10" />
+    </g>
+    <g id="table-image_tags">
+      <rect x="815" y="282" width="354" height="92" fill="#FFFFFF" rx="10" />
+      <rect x="815" y="282" width="354" height="42" fill="#EAF4ED" rx="10" />
+      <rect x="815" y="314" width="354" height="10" fill="#EAF4ED" />
+      <text x="828" y="301" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">image_tags</text>
+      <text x="829" y="317" fill="#526A60" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">图片与标签</text>
+      <rect x="827" y="328" width="51" height="15" fill="#D6EDE0" rx="4" />
+      <text x="852.5" y="340" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK/FK</text>
+      <text x="887" y="341" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">image_id</text>
+      <text x="1156" y="340" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <rect x="816" y="347" width="352" height="23" fill="#F3F8F5" />
+      <rect x="827" y="351" width="51" height="15" fill="#D6EDE0" rx="4" />
+      <text x="852.5" y="363" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK/FK</text>
+      <text x="887" y="364" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">tag_id</text>
+      <text x="1156" y="363" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">integer</text>
+      <rect x="815" y="282" width="354" height="92" fill="none" stroke="#BCD0C4" stroke-width="1.5" rx="10" />
+    </g>
+    <g id="table-tags">
+      <rect x="1249" y="282" width="176" height="92" fill="#FFFFFF" rx="10" />
+      <rect x="1249" y="282" width="176" height="42" fill="#EAF4ED" rx="10" />
+      <rect x="1249" y="314" width="176" height="10" fill="#EAF4ED" />
+      <text x="1262" y="301" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">tags</text>
+      <text x="1263" y="317" fill="#526A60" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">标签字典</text>
+      <rect x="1261" y="328" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="1277.0" y="340" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK</text>
+      <text x="1321" y="341" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">id</text>
+      <rect x="1250" y="347" width="174" height="23" fill="#F3F8F5" />
+      <rect x="1261" y="351" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="1277.0" y="363" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">UK</text>
+      <text x="1321" y="364" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">name</text>
+      <rect x="1249" y="282" width="176" height="92" fill="none" stroke="#BCD0C4" stroke-width="1.5" rx="10" />
+    </g>
+    <g id="table-image_revisions">
+      <rect x="815" y="384" width="354" height="115" fill="#FFFFFF" rx="10" />
+      <rect x="815" y="384" width="354" height="42" fill="#EAF4ED" rx="10" />
+      <rect x="815" y="416" width="354" height="10" fill="#EAF4ED" />
+      <text x="828" y="403" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19.5" font-weight="700" text-anchor="start">image_revisions</text>
+      <text x="829" y="419" fill="#526A60" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="13.0" font-weight="400" text-anchor="start">修订记录</text>
+      <rect x="827" y="430" width="51" height="15" fill="#D6EDE0" rx="4" />
+      <text x="852.5" y="442" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK/FK</text>
+      <text x="887" y="443" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">image_id</text>
+      <text x="1156" y="442" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <rect x="816" y="449" width="352" height="23" fill="#F3F8F5" />
+      <rect x="827" y="453" width="32" height="15" fill="#D6EDE0" rx="4" />
+      <text x="843.0" y="465" fill="#075335" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" text-anchor="middle">PK</text>
+      <text x="887" y="466" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="700" text-anchor="start">revision</text>
+      <text x="1156" y="465" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">integer</text>
+      <text x="829" y="489" fill="#193329" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="18.1" font-weight="400" text-anchor="start">action</text>
+      <text x="1156" y="488" fill="#526A60" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="13.2" font-weight="400" text-anchor="end">text</text>
+      <rect x="815" y="384" width="354" height="115" fill="none" stroke="#BCD0C4" stroke-width="1.5" rx="10" />
+    </g>
+  </g>
+</svg>
